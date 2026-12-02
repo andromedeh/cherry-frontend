@@ -1,25 +1,13 @@
-// Quasar Sass (& SCSS) Variables
-// --------------------------------------------------
-// To customize the look and feel of this app, you can override
-// the Sass/SCSS variables found in Quasar's source Sass/SCSS files.
+// src/css/quasar.variables.scss
 
-// Check documentation for full list of Quasar variables
+$primary   : #9E3B4B; // Cherry profundo e elegante (botões principais e itens ativos)
+$secondary : #D8A3A8; // Blush rosado suave (badges, destaques leves e hover)
+$accent    : #C59B6D; // Dourado champanhe (estrelas de avaliação e detalhes)
 
-// Your own variables (that are declared here) and Quasar's own
-// ones will be available out of the box in your .vue/.scss/.sass files
+$dark      : #2E2325; // Vinho-carvão escuro para textos (substitui o preto puro)
+$dark-page : #1F1718;
 
-// It's highly recommended to change the default colors
-// to match your app's branding.
-// Tip: Use the "Theme Builder" on Quasar's documentation website.
-
-$primary: #1976d2;
-$secondary: #26a69a;
-$accent: #9c27b0;
-
-$dark: #1d1d1d;
-$dark-page: #121212;
-
-$positive: #21ba45;
-$negative: #c10015;
-$info: #31ccec;
-$warning: #f2c037;
+$positive  : #6B8E78; // Verde sálvia (tag "Lido")
+$negative  : #B84A58; // Carmim suave (alertas e exclusão)
+$info      : #8A99AD; // Azul acinzentado (tag "Quero ler")
+$warning   : #D49A6A; // Âmbar quente (tag "Lendo")

@@ -1,1 +1,40 @@
-// app global css
+// src/css/app.scss
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap');
+
+:root {
+  --cherry-bg: #FAF6F5;        // Fundo principal off-white rosado
+  --cherry-surface: #FFFFFF;   // Fundo de cards e menu lateral
+  --cherry-border: #EFE4E6;    // Bordas delicadas
+  --cherry-hover: #F5ECEE;     // Destaque suave ao passar o mouse
+}
+
+body {
+  background-color: var(--cherry-bg);
+  color: $dark;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.font-serif {
+  font-family: 'Cormorant Garamond', serif;
+  letter-spacing: -0.01em;
+}
+
+// Estilo minimalista para cards e divisórias
+.cherry-card {
+  background: var(--cherry-surface);
+  border: 1px solid var(--cherry-border);
+  border-radius: 14px;
+}
+
+.cherry-drawer {
+  background: var(--cherry-surface) !important;
+  border-right: 1px solid var(--cherry-border) !important;
+}
+
+// Item ativo no menu lateral
+.cherry-nav-active {
+  background-color: var(--cherry-hover);
+  color: $primary;
+  font-weight: 600;
+  border-radius: 10px;
+}
