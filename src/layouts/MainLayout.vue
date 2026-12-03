@@ -18,12 +18,12 @@
       class="cherry-drawer q-pa-md column justify-between"
     >
       <div>
-        <!-- Logo / Título -->
-        <div class="row items-center q-px-sm q-pt-sm q-pb-lg">
-          <q-icon name="auto_stories" color="primary" size="26px" class="q-mr-sm" />
-          <span class="font-serif text-h5 text-weight-bold text-primary">
-            Cherry Library
-          </span>
+        <div class="row items-center justify-center q-mb-md">
+          <q-img
+            src="@/assets/icon.png"
+            alt="Cherry Library Logo"
+            style="width: 70%; height: auto;"
+          />
         </div>
 
         <!-- Mini Perfil do Usuário -->
@@ -107,7 +107,7 @@
             </q-item-section>
             <q-item-section class="ellipsis">{{ shelf.name }}</q-item-section>
             <q-item-section side>
-              <q-badge color="secondary" text-color="dark" rounded :label="shelf.count" />
+              <q-badge color="secondary" text-color="dark" rounded :label="shelf.count" class="flex-center" style="width: 25px; height: 25px;" />
             </q-item-section>
           </q-item>
 
@@ -117,7 +117,6 @@
         </q-list>
       </div>
 
-      <!-- Rodapé do Menu Lateral (Sair) -->
       <div>
         <q-separator class="q-mb-sm" style="background: var(--cherry-border)" />
         <q-item clickable v-ripple class="rounded-borders text-grey-7" @click="handleLogout">
@@ -143,7 +142,7 @@ import { useRouter } from 'vue-router';
 const router = useRouter();
 const leftDrawerOpen = ref(false);
 
-// Dados mockados temporários (depois serão conectados às stores do Pinia)
+// Dados mockados temporários
 const user = ref({
   name: 'Andreina',
   avatarUrl: '',
@@ -160,12 +159,10 @@ const userInitials = computed(() => {
 });
 
 function openCreateShelfModal() {
-  // Aqui abriremos o CreateShelfModal.vue
   console.log('Abrir modal de criar estante');
 }
 
 function handleLogout() {
-  // Limpar token no auth-store e redirecionar
   void router.push({ name: 'login' });
 }
 </script>
