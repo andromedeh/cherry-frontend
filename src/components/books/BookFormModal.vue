@@ -9,10 +9,10 @@
         <q-btn flat round dense icon="close" color="grey-7" v-close-popup />
       </q-card-section>
 
-      <!-- Busca Automática (apenas ao adicionar) -->
+      <!-- Busca Automática (Open Library) -->
       <q-card-section v-if="!isEditing" class="q-pt-none">
         <div class="text-caption text-grey-7 q-mb-xs">
-          Busque pelo título ou ISBN para preencher os dados automaticamente:
+          Busque pelo título ou ISBN na Open Library para preencher automaticamente:
         </div>
         <div class="row q-gutter-sm">
           <q-input
@@ -48,16 +48,16 @@
           style="max-height: 200px; overflow-y: auto; border-color: var(--cherry-border)"
         >
           <q-item
-            v-for="(item, idx) in searchResults"
-            :key="idx"
+            v-for="item in searchResults"
+            :key="item.key"
             clickable
             v-ripple
             @click="applySearchResult(item)"
           >
             <q-item-section avatar>
               <q-img
-                v-if="item.coverUrl"
-                :src="item.coverUrl"
+                v-if="item.coverPreviewUrl"
+                :src="item.coverPreviewUrl"
                 width="36px"
                 height="52px"
                 fit="cover"
@@ -70,23 +70,40 @@
               <q-item-label caption>{{ item.author }} • {{ item.pages || '?' }} pág.</q-item-label>
             </q-item-section>
             <q-item-section side>
-              <q-btn flat dense size="sm" color="primary" label="Usar" />
+              <q-btn
+                flat
+                dense
+                size="sm"
+                color="primary"
+                label="Usar"
+                :loading="loadingDetailsKey === item.key"
+              />
             </q-item-section>
           </q-item>
         </q-list>
+
+        <div
+          v-else-if="hasSearched && !searching"
+          class="text-caption text-grey-6 q-mt-xs q-pl-sm"
+        >
+          Nenhum livro encontrado para "{{ lastSearchedTerm }}". Tente buscar em inglês ou preencher manualmente.
+        </div>
       </q-card-section>
 
       <q-separator class="q-my-xs" style="background: var(--cherry-border)" />
 
       <!-- Formulário Manual -->
-      <q-card-section class="column"
-        style="gap: 18px; max-height: 65vh; overflow-y: auto">
-        <div class="row q-col-gutter-md">
+      <q-card-section
+        class="column"
+        style="gap: 18px; max-height: 65vh; overflow-y: auto"
+      >
+        <div class="row q-col-gutter-x-md">
           <div class="col-12 col-sm-8">
             <q-input
               v-model="form.title"
               outlined
               dense
+              hide-bottom-space
               label="Título do Livro *"
               :rules="[(val) => !!val || 'O título é obrigatório']"
             />
@@ -104,7 +121,7 @@
           </div>
         </div>
 
-        <div class="row q-col-gutter-md">
+        <div class="row q-col-gutter-x-md">
           <div class="col-12 col-sm-7">
             <q-input v-model="form.author" outlined dense label="Autor(a) *" />
           </div>
@@ -122,7 +139,7 @@
           </div>
         </div>
 
-        <div class="row q-col-gutter-md items-center">
+        <div class="row q-col-gutter-x-md items-center">
           <div class="col-12 col-sm-8">
             <q-input
               v-model="form.coverUrl"
@@ -144,7 +161,7 @@
           </div>
         </div>
 
-        <!-- Gêneros Literários (permite escolher da lista ou digitar novos) -->
+        <!-- Gêneros Literários -->
         <q-select
           v-model="form.genres"
           outlined
@@ -158,7 +175,7 @@
         />
 
         <!-- Datas de Leitura -->
-        <div class="row q-col-gutter-md">
+        <div class="row q-col-gutter-x-md">
           <div class="col-6">
             <q-input v-model="form.startDate" outlined dense type="date" label="Início da leitura" stack-label />
           </div>
@@ -213,24 +230,27 @@ import {
   LITERARY_GENRES,
 } from '../../utils/constants';
 
-interface GoogleBookItem {
-  volumeInfo?: {
-    title?: string;
-    authors?: string[];
-    description?: string;
-    pageCount?: number;
-    imageLinks?: {
-      thumbnail?: string;
-    };
-  };
+interface OpenLibraryDoc {
+  key?: string;
+  title?: string;
+  author_name?: string[];
+  cover_i?: number;
+  number_of_pages_median?: number;
+  first_sentence?: string[] | string;
+}
+
+interface OpenLibraryWorkDetails {
+  description?: string | { value?: string };
 }
 
 interface SearchResultPreview {
+  key: string;
   title: string;
   author: string;
-  synopsis: string;
+  fallbackSynopsis: string;
   pages: number;
-  coverUrl: string;
+  coverPreviewUrl: string;
+  coverLargeUrl: string;
 }
 
 const props = defineProps<{
@@ -268,6 +288,9 @@ const defaultForm = (): Omit<Book, 'id'> => ({
 const form = ref<Omit<Book, 'id'>>(defaultForm());
 const searchQuery = ref('');
 const searching = ref(false);
+const hasSearched = ref(false);
+const lastSearchedTerm = ref('');
+const loadingDetailsKey = ref<string | null>(null);
 const searchResults = ref<SearchResultPreview[]>([]);
 
 watch(
@@ -276,6 +299,10 @@ watch(
     if (isOpen) {
       searchResults.value = [];
       searchQuery.value = '';
+      hasSearched.value = false;
+      lastSearchedTerm.value = '';
+      loadingDetailsKey.value = null;
+
       if (props.bookToEdit) {
         form.value = {
           ...props.bookToEdit,
@@ -290,41 +317,86 @@ watch(
 );
 
 async function searchBooksOnline() {
-  if (!searchQuery.value.trim()) return;
-  searching.value = true;
-  try {
-    const query = encodeURIComponent(searchQuery.value.trim());
-    const response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${query}&maxResults=5`);
-    const data = (await response.json()) as { items?: GoogleBookItem[] };
+  const term = searchQuery.value.trim();
+  if (!term) return;
 
-    searchResults.value = (data.items || []).map((item) => {
-      const info = item.volumeInfo || {};
-      const rawThumb = info.imageLinks?.thumbnail || '';
+  searching.value = true;
+  hasSearched.value = true;
+  lastSearchedTerm.value = term;
+
+  try {
+    const query = encodeURIComponent(term);
+    const fields = 'key,title,author_name,cover_i,number_of_pages_median,first_sentence';
+    const response = await fetch(
+      `https://openlibrary.org/search.json?q=${query}&limit=6&fields=${fields}`,
+    );
+
+    if (!response.ok) {
+      throw new Error(`Erro HTTP: ${response.status}`);
+    }
+
+    const data = (await response.json()) as { docs?: OpenLibraryDoc[] };
+
+    searchResults.value = (data.docs || []).map((doc, index) => {
+      const firstSentence = Array.isArray(doc.first_sentence)
+        ? doc.first_sentence[0] || ''
+        : doc.first_sentence || '';
+
       return {
-        title: info.title || 'Sem título',
-        author: info.authors?.join(', ') || 'Autor desconhecido',
-        synopsis: info.description || '',
-        pages: info.pageCount || 0,
-        coverUrl: rawThumb.replace('http://', 'https://'),
+        key: doc.key || `item-${index}`,
+        title: doc.title || 'Sem título',
+        author: doc.author_name?.join(', ') || 'Autor desconhecido',
+        fallbackSynopsis: firstSentence,
+        pages: doc.number_of_pages_median || 0,
+        coverPreviewUrl: doc.cover_i
+          ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`
+          : '',
+        coverLargeUrl: doc.cover_i
+          ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`
+          : '',
       };
     });
   } catch (error) {
-    console.error('Erro ao buscar livro:', error);
+    console.error('Erro ao buscar livro na Open Library:', error);
+    searchResults.value = [];
   } finally {
     searching.value = false;
   }
 }
 
-function applySearchResult(item: SearchResultPreview) {
+async function applySearchResult(item: SearchResultPreview) {
   form.value.title = item.title;
   form.value.author = item.author;
-  form.value.synopsis = item.synopsis;
+  form.value.coverUrl = item.coverLargeUrl;
+
   if (item.pages > 0) {
     form.value.pages = item.pages;
   } else {
     delete form.value.pages;
   }
-  form.value.coverUrl = item.coverUrl;
+
+  // Busca a sinopse completa na rota /works/ da Open Library
+  let description = item.fallbackSynopsis;
+  if (item.key.startsWith('/works/')) {
+    loadingDetailsKey.value = item.key;
+    try {
+      const res = await fetch(`https://openlibrary.org${item.key}.json`);
+      if (res.ok) {
+        const workData = (await res.json()) as OpenLibraryWorkDetails;
+        if (typeof workData.description === 'string') {
+          description = workData.description;
+        } else if (workData.description?.value) {
+          description = workData.description.value;
+        }
+      }
+    } catch {
+      // Mantém o fallback caso a obra não tenha sinopse detalhada
+    } finally {
+      loadingDetailsKey.value = null;
+    }
+  }
+
+  form.value.synopsis = description;
   searchResults.value = [];
 }
 

@@ -25,7 +25,7 @@
         class="book-placeholder flex flex-center column q-pa-md text-center"
       >
         <q-icon name="auto_stories" size="36px" color="primary" class="q-mb-sm opacity-60" />
-        <div class="font-serif text-subtitle1 text-weight-bold text-dark ellipsis-2-lines">
+        <div class="font-serif text-subtitle1 text-weight-bold text-dark ellipsis">
           {{ book.title }}
         </div>
         <div class="text-caption text-grey-7 q-mt-xs ellipsis">
