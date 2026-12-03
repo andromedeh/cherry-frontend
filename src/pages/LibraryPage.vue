@@ -1,5 +1,5 @@
 <template>
-  <q-page class="q-pa-md q-pa-lg-xl" style="max-width: 1280px; margin: 0 auto">
+  <q-page class="q-pa-md q-pa-lg-xl" style="max-width: 1280px; margin: 32px auto">
     <div class="row items-center justify-between q-col-gutter-md q-mb-lg">
       <div class="col-12 col-sm-auto">
         <div class="font-serif text-h4 text-weight-bold text-dark">
