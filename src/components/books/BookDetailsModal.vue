@@ -1,8 +1,15 @@
 <template>
   <q-dialog :model-value="modelValue" @update:model-value="$emit('update:modelValue', $event)">
     <q-card v-if="book" class="cherry-card q-pa-md" style="width: 100%; max-width: 680px">
-      <q-card-section class="row justify-end q-pa-none">
-        <q-btn flat round dense icon="close" color="grey-7" v-close-popup />
+      <q-card-section class="row justify-end q-pa-none relative-position" style="z-index: 2">
+        <q-btn
+          flat
+          round
+          dense
+          icon="close"
+          color="grey-7"
+          @click="$emit('update:modelValue', false)"
+        />
       </q-card-section>
 
       <q-card-section class="row q-col-gutter-lg q-pt-none">
