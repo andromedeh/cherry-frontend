@@ -12,23 +12,44 @@
         />
       </q-card-section>
 
-      <q-card-section class="row q-col-gutter-lg q-pt-none">
-        <!-- Coluna da Capa -->
-        <div class="col-12 col-sm-4 flex flex-center column">
+      <q-card-section class="row q-col-gutter-x-lg q-pt-xs items-start">
+        <!-- Coluna da Capa (alinhada no topo) -->
+        <div class="col-12 col-sm-4 column items-center q-mb-md q-mb-sm-none">
+          <!-- Capa Real -->
           <q-img
-            v-if="book.coverUrl"
+            v-if="book.coverUrl && !imageError"
             :src="book.coverUrl"
             :ratio="2 / 3"
             fit="cover"
             class="rounded-borders shadow-2"
             style="width: 100%; max-width: 190px; border: 1px solid var(--cherry-border)"
+            @load="checkBlankCover"
+            @error="imageError = true"
           />
+
+          <!-- Capa Padrão Aesthetic (quando não há imagem ou falha) -->
           <div
             v-else
-            class="flex flex-center bg-pink-1 text-primary rounded-borders column q-pa-md text-center"
-            style="width: 180px; height: 270px; border: 1px solid var(--cherry-border)"
+            class="default-book-cover column justify-between q-pa-md text-center rounded-borders shadow-2"
+            style="width: 100%; max-width: 190px"
           >
-            <q-icon name="auto_stories" size="42px" />
+            <div class="default-cover-frame column justify-between full-height q-pa-sm">
+              <div class="column items-center q-pt-xs">
+                <q-icon name="auto_awesome" size="16px" color="primary" class="opacity-70" />
+                <span class="cover-edition-tag text-uppercase q-mt-xs">Cherry Edition</span>
+              </div>
+
+              <div class="q-my-auto q-px-xs">
+                <div class="font-serif text-subtitle1 text-weight-bold text-dark book-title-wrap">
+                  {{ book.title }}
+                </div>
+                <div class="cover-divider q-mx-auto q-my-xs" />
+              </div>
+
+              <div class="text-caption text-grey-8 full-width ellipsis q-pb-xs">
+                {{ book.author }}
+              </div>
+            </div>
           </div>
 
           <q-rating
@@ -157,7 +178,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { type Book, READING_STATUS_MAP } from '../../utils/constants';
 
 const props = defineProps<{
@@ -172,7 +193,79 @@ defineEmits<{
   (e: 'manage-shelves', book: Book): void;
 }>();
 
+const imageError = ref(false);
+
+watch(
+  () => props.book?.coverUrl,
+  () => {
+    imageError.value = false;
+  },
+);
+
+// Detecta o pixel transparente 1x1 que a Open Library envia quando não acha o ISBN
+function checkBlankCover(src: string) {
+  const img = new Image();
+  img.onload = () => {
+    if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
+      imageError.value = true;
+    }
+  };
+  img.src = src;
+}
+
 const statusInfo = computed(() => {
   return props.book ? READING_STATUS_MAP[props.book.status] : READING_STATUS_MAP.WANT_TO_READ;
 });
 </script>
+
+<style scoped lang="scss">
+.default-book-cover {
+  aspect-ratio: 2 / 3;
+  background: linear-gradient(155deg, #fdf8f8 0%, #f5e4e7 60%, #edd3d8 100%);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--cherry-border);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 10px;
+    background: linear-gradient(
+      90deg,
+      rgba(158, 59, 75, 0.14) 0%,
+      rgba(255, 255, 255, 0.35) 55%,
+      rgba(158, 59, 75, 0.06) 100%
+    );
+    border-right: 1px solid rgba(158, 59, 75, 0.12);
+  }
+}
+
+.default-cover-frame {
+  border: 1px solid rgba(158, 59, 75, 0.22);
+  border-radius: 6px;
+  margin-left: 4px;
+}
+
+.cover-edition-tag {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: $primary;
+  opacity: 0.75;
+}
+
+.cover-divider {
+  width: 24px;
+  height: 1px;
+  background-color: rgba(158, 59, 75, 0.35);
+}
+
+.book-title-wrap {
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  line-height: 1.3;
+}
+</style>

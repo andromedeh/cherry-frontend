@@ -15,7 +15,7 @@
         <template #error>
           <div class="absolute-full flex flex-center bg-pink-1 text-primary column q-pa-sm text-center">
             <q-icon name="menu_book" size="32px" class="q-mb-xs" />
-            <span class="text-caption text-weight-medium">{{ book.title }}</span>
+            <span class="text-caption text-weight-medium book-title-wrap">{{ book.title }}</span>
           </div>
         </template>
       </q-img>
@@ -25,10 +25,10 @@
         class="book-placeholder flex flex-center column q-pa-md text-center"
       >
         <q-icon name="auto_stories" size="36px" color="primary" class="q-mb-sm opacity-60" />
-        <div class="font-serif text-subtitle1 text-weight-bold text-dark ellipsis">
+        <div class="font-serif text-subtitle1 text-weight-bold text-dark full-width book-title-wrap">
           {{ book.title }}
         </div>
-        <div class="text-caption text-grey-7 q-mt-xs ellipsis">
+        <div class="text-caption text-grey-7 q-mt-xs full-width ellipsis">
           {{ book.author }}
         </div>
       </div>
@@ -45,16 +45,16 @@
 
     <q-card-section class="q-pa-sm col column justify-between">
       <div>
-        <div class="text-subtitle2 text-weight-bold text-dark ellipsis">
+        <div class="text-subtitle2 text-weight-bold text-dark book-title-wrap">
           {{ book.title }}
         </div>
-        <div class="text-caption text-grey-7 ellipsis">
+        <div class="text-caption text-grey-7 ellipsis q-mt-xs">
           {{ book.author }}
         </div>
       </div>
 
       <!-- Avaliação -->
-      <div class="row items-center justify-between q-mt-xs">
+      <div class="row items-center justify-between q-mt-sm">
         <q-rating
           :model-value="book.rating || 0"
           readonly
@@ -102,6 +102,13 @@ const statusInfo = computed(() => READING_STATUS_MAP[props.book.status]);
 .book-placeholder {
   aspect-ratio: 2 / 3;
   background: linear-gradient(145deg, #faeff1 0%, #f2dfe3 100%);
+}
+
+.book-title-wrap {
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  line-height: 1.3;
 }
 
 .status-badge {
