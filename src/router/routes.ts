@@ -5,6 +5,7 @@ const routes: RouteRecordRaw[] = [
     path: '/auth',
     component: () => import('@/layouts/AuthLayout.vue'),
     children: [
+      { path: '', redirect: { name: 'login' } },
       { path: 'login', name: 'login', component: () => import('@/pages/auth/LoginPage.vue') },
       { path: 'cadastro', name: 'register', component: () => import('@/pages/auth/RegisterPage.vue') },
     ],
