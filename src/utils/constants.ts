@@ -1,5 +1,3 @@
-// src/utils/constants.ts
-
 export type ReadingStatus = 'WANT_TO_READ' | 'READING' | 'READ' | 'ABANDONED' | 'FAVORITED';
 
 export interface Book {
@@ -70,3 +68,7 @@ export const LITERARY_GENRES = [
   'Poesia',
   'Young Adult',
 ];
+
+export const STORAGE_USER_KEY = 'cherry_library_user';
+export const STORAGE_TOKEN_KEY = 'cherry_library_token';
+export const MAX_SHELF_NAME_LENGTH = 50;

@@ -18,7 +18,7 @@
       class="cherry-drawer"
     >
       <div class="column justify-between full-height full-width q-pa-md no-wrap" style="overflow-x: hidden">
-        <div>
+        <div class="full-width">
           <div class="row items-center justify-center q-mb-md">
             <q-img
               src="@/assets/icon.png"
@@ -95,7 +95,7 @@
 
           <q-list class="q-gutter-y-xs">
             <q-item
-              v-for="shelf in shelves"
+              v-for="shelf in shelvesWithCount"
               :key="shelf.id"
               clickable
               v-ripple
@@ -106,13 +106,15 @@
               <q-item-section avatar style="min-width: 36px;">
                 <q-icon name="bookmark_border" size="19px" />
               </q-item-section>
-              <q-item-section class="ellipsis">{{ shelf.name }}</q-item-section>
+              <q-item-section style="min-width: 0">
+                <q-item-label class="ellipsis">{{ shelf.name }}</q-item-label>
+              </q-item-section>
               <q-item-section side>
                 <q-badge color="secondary" text-color="dark" rounded :label="shelf.count" class="flex-center" style="width: 25px; height: 25px;" />
               </q-item-section>
             </q-item>
 
-            <div v-if="shelves.length === 0" class="text-caption text-grey-6 q-px-sm q-py-xs">
+            <div v-if="shelvesWithCount.length === 0" class="text-caption text-grey-6 q-px-sm q-py-xs">
               Nenhuma estante criada ainda.
             </div>
           </q-list>
@@ -130,19 +132,32 @@
       </div>
     </q-drawer>
 
-    <!-- Área onde as páginas (LibraryPage, ShelfPage, ProfilePage) são renderizadas -->
+    <!-- Área onde as páginas são renderizadas -->
     <q-page-container>
       <router-view />
     </q-page-container>
+
+    <!-- Modal de Criar Nova Estante -->
+    <CreateShelfModal
+      v-model="isCreateShelfModalOpen"
+      @created="handleShelfCreated"
+    />
   </q-layout>
 </template>
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { storeToRefs } from 'pinia';
+import { useShelfStore, type Shelf } from '@/stores/shelf-store';
+import CreateShelfModal from '@/components/shelves/CreateShelfModal.vue';
 
 const router = useRouter();
+const shelfStore = useShelfStore();
+const { shelvesWithCount } = storeToRefs(shelfStore);
+
 const leftDrawerOpen = ref(false);
+const isCreateShelfModalOpen = ref(false);
 
 // Dados mockados temporários
 const user = ref({
@@ -150,18 +165,16 @@ const user = ref({
   avatarUrl: '',
 });
 
-const shelves = ref([
-  { id: '1', name: 'Favoritos da Vida', count: 4 },
-  { id: '2', name: 'Romances de Época', count: 7 },
-  { id: '3', name: 'Meta 2026', count: 12 },
-]);
-
 const userInitials = computed(() => {
   return user.value.name ? user.value.name.charAt(0).toUpperCase() : 'C';
 });
 
 function openCreateShelfModal() {
-  console.log('Abrir modal de criar estante');
+  isCreateShelfModalOpen.value = true;
+}
+
+async function handleShelfCreated(shelf: Shelf) {
+  await router.push({ name: 'shelf', params: { id: shelf.id } });
 }
 
 function handleLogout() {

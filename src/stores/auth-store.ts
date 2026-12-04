@@ -1,0 +1,97 @@
+import { defineStore } from 'pinia';
+import { ref, computed } from 'vue';
+import { STORAGE_USER_KEY, STORAGE_TOKEN_KEY } from '@/utils/constants';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl?: string | undefined;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface RegisterPayload {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export const useAuthStore = defineStore('auth', () => {
+  const savedUser = localStorage.getItem(STORAGE_USER_KEY);
+  const user = ref<User | null>(savedUser ? (JSON.parse(savedUser) as User) : null);
+  const token = ref<string | null>(localStorage.getItem(STORAGE_TOKEN_KEY));
+  const loading = ref(false);
+
+  const isAuthenticated = computed(() => !!token.value && !!user.value);
+
+  function setSession(userData: User, accessToken: string) {
+    user.value = userData;
+    token.value = accessToken;
+    localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(userData));
+    localStorage.setItem(STORAGE_TOKEN_KEY, accessToken);
+  }
+
+  // TODO: substituir o bloco simulado pela chamada POST /auth/login no NestJS
+  async function login(payload: LoginPayload): Promise<void> {
+    loading.value = true;
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+
+      const mockUser: User = {
+        id: '1',
+        name: 'Andreina',
+        email: payload.email,
+      };
+
+      setSession(mockUser, 'mock-jwt-token-cherry-library');
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  // TODO: substituir o bloco simulado pela chamada POST /auth/register no NestJS
+  async function register(payload: RegisterPayload): Promise<void> {
+    loading.value = true;
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+
+      const mockUser: User = {
+        id: String(Date.now()),
+        name: payload.name,
+        email: payload.email,
+      };
+
+      setSession(mockUser, 'mock-jwt-token-cherry-library');
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  function updateProfile(updatedData: Partial<Omit<User, 'id'>>) {
+    if (!user.value) return;
+    user.value = { ...user.value, ...updatedData };
+    localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user.value));
+  }
+
+  function logout() {
+    user.value = null;
+    token.value = null;
+    localStorage.removeItem(STORAGE_USER_KEY);
+    localStorage.removeItem(STORAGE_TOKEN_KEY);
+  }
+
+  return {
+    user,
+    token,
+    loading,
+    isAuthenticated,
+    login,
+    register,
+    updateProfile,
+    logout,
+  };
+});
