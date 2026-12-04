@@ -23,7 +23,7 @@
             <q-img
               src="@/assets/icon.png"
               alt="Cherry Library Logo"
-              style="width: 60%; height: auto;"
+              style="width: 70%; height: auto;"
             />
           </div>
 
