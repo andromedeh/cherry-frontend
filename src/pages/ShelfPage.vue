@@ -185,16 +185,20 @@
     <!-- Modal: Selecionar Livros da Biblioteca para esta Estante -->
     <q-dialog v-model="isManageBooksModalOpen">
       <q-card class="cherry-card q-pa-md" style="width: 100%; max-width: 520px">
-        <q-card-section class="row items-center justify-between q-pb-sm">
-          <div>
+        <q-card-section class="row items-start justify-between no-wrap q-pb-sm">
+          <div class="col q-pr-sm" style="min-width: 0">
             <div class="font-serif text-h5 text-weight-bold text-primary">
               Livros na Estante
             </div>
-            <div class="text-caption text-grey-7">
-              Marque os livros da sua biblioteca que pertencem a <strong>{{ currentShelf?.name }}</strong>
+            <div
+              class="text-caption text-grey-7"
+              style="overflow-wrap: break-word; word-break: break-word"
+            >
+              Marque os livros da sua biblioteca que pertencem a
+              <strong>{{ currentShelf?.name }}</strong>
             </div>
           </div>
-          <q-btn flat round dense icon="close" color="grey-7" v-close-popup />
+          <q-btn flat round dense icon="close" color="grey-7" class="col-auto" v-close-popup />
         </q-card-section>
 
         <q-card-section class="q-pt-xs">
@@ -260,8 +264,15 @@
           </q-list>
         </q-card-section>
 
-        <q-card-actions align="right">
-          <q-btn unelevated rounded color="primary" label="Concluir" v-close-popup />
+        <q-card-actions align="center" class="q-pt-sm">
+          <q-btn
+            unelevated
+            rounded
+            color="primary"
+            label="Concluir"
+            class="q-px-xl"
+            v-close-popup
+          />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -279,6 +290,8 @@
             v-model="editShelfForm.name"
             outlined
             dense
+            maxlength="50"
+            counter
             label="Nome da estante *"
           />
           <q-input

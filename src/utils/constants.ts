@@ -71,3 +71,4 @@ export const LITERARY_GENRES = [
 
 export const STORAGE_USER_KEY = 'cherry_library_user';
 export const STORAGE_TOKEN_KEY = 'cherry_library_token';
+export const MAX_SHELF_NAME_LENGTH = 50;

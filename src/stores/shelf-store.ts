@@ -1,8 +1,8 @@
-// src/stores/shelf-store.ts
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { useBookStore } from './book-store';
 import { type Book } from '../utils/constants';
+import { MAX_SHELF_NAME_LENGTH } from '../utils/constants';
 
 export interface Shelf {
   id: string;
@@ -63,11 +63,10 @@ export const useShelfStore = defineStore('shelves', () => {
     return shelf ? shelf.bookIds.includes(bookId) : false;
   }
 
-  // Actions (futuramente farão requisições HTTP para o NestJS)
   function createShelf(data: { name: string; description?: string | undefined; bookIds?: string[] }): Shelf {
     const newShelf: Shelf = {
       id: String(Date.now()),
-      name: data.name.trim(),
+      name: data.name.trim().slice(0, MAX_SHELF_NAME_LENGTH),
       description: data.description?.trim() || undefined,
       bookIds: data.bookIds ? [...data.bookIds] : [],
     };
@@ -78,7 +77,7 @@ export const useShelfStore = defineStore('shelves', () => {
   function updateShelf(id: string, data: { name: string; description?: string | undefined }) {
     const shelf = getShelfById(id);
     if (!shelf) return;
-    shelf.name = data.name.trim();
+    shelf.name = data.name.trim().slice(0, MAX_SHELF_NAME_LENGTH);
     shelf.description = data.description?.trim() || undefined;
   }
 
