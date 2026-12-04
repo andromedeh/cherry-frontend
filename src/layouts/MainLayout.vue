@@ -130,7 +130,7 @@
       </div>
     </q-drawer>
 
-    <!-- Área onde as páginas (LibraryPage, ShelfPage, ProfilePage) são renderizadas -->
+    <!-- Área onde as páginas são renderizadas -->
     <q-page-container>
       <router-view />
     </q-page-container>

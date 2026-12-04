@@ -97,14 +97,24 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/auth-store';
 
 const email = ref('');
 const password = ref('');
 const name = ref('');
 const isPassword = ref(true);
 
-function register() {
-  console.log('Register:', email.value, password.value, name.value);
+const router = useRouter();
+const authStore = useAuthStore();
+
+async function register() {
+  try {
+    await authStore.register({ email: email.value, password: password.value, name: name.value });
+    await router.push({ name: 'login' });
+  } catch (error) {
+    console.error('Registration failed:', error);
+  }
 }
 </script>
 

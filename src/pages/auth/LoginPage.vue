@@ -19,7 +19,7 @@
       </q-card-section>
 
       <q-card-section class="q-pt-none">
-        <q-form @submit.prevent="login" class="column" style="gap: 20px">
+        <q-form @submit.prevent="handleLogin" class="column" style="gap: 20px">
           <q-input
             outlined
             rounded
@@ -98,14 +98,20 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/auth-store';
+const router = useRouter();
+const authStore = useAuthStore();
 const email = ref('');
 const password = ref('');
 const isPassword = ref(true);
-const router = useRouter();
 
-async function login() {
-  console.log('Login:', email.value, password.value);
-  await router.push({ name: 'library' });
+async function handleLogin() {
+  try {
+    await authStore.login({ email: email.value, password: password.value });
+    await router.push({ name: 'library' });
+  } catch (error) {
+    console.error('Login failed:', error);
+  }
 }
 </script>
 
