@@ -97,18 +97,17 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { useRouter } from 'vue-router';
-import { useAuthStore } from '@/stores/auth-store';
-const router = useRouter();
-const authStore = useAuthStore();
+import { api } from '../../boot/axios';
 const email = ref('');
 const password = ref('');
 const isPassword = ref(true);
 
 async function handleLogin() {
   try {
-    await authStore.login({ email: email.value, password: password.value });
-    await router.push({ name: 'library' });
+    await api.post('auth/login', {
+      email: email.value,
+      password: password.value
+    });
   } catch (error) {
     console.error('Login failed:', error);
   }

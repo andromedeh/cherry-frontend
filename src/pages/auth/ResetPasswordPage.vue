@@ -16,7 +16,7 @@
             {{
               hasToken
                 ? 'Redefina sua senha!'
-                : 'Informe seu e-mail para recuperar sua senha!'
+                : 'Informe seu e-mail para redefinir sua senha!'
             }}
           </div>
         </div>
@@ -150,7 +150,11 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useQuasar } from 'quasar';
+import { isAxiosError } from 'axios';
+import { api } from '../../boot/axios';
 
+const $q = useQuasar();
 const route = useRoute();
 const router = useRouter();
 
@@ -165,26 +169,59 @@ const password = ref('');
 const confirmaPassword = ref('');
 const isPassword = ref(true);
 
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (isAxiosError(error)) {
+    const message = error.response?.data?.message;
+    if (Array.isArray(message)) return message[0];
+    if (typeof message === 'string') return message;
+  }
+  return fallback;
+}
+
 async function requestPasswordReset() {
   loading.value = true;
   try {
-    //await api.post('/auth/forgot-password', { email: email.value });
-    console.log('Solicitando recuperação para:', email.value);
+
+    await api.post('auth/forgot-password', {
+      email: email.value,
+    });
+
     emailSent.value = true;
+    $q.notify({
+      type: 'positive',
+      message: 'Link de recuperação enviado! Verifique seu e-mail.',
+    });
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Não foi possível enviar o e-mail de recuperação.'),
+    });
   } finally {
     loading.value = false;
   }
 }
 
 async function resetPassword() {
+  if (!resetToken.value) return;
+
   loading.value = true;
   try {
-    // await api.post('/auth/reset-password', {
-    //   token: resetToken.value,
-    //   password: password.value,
-    // });
-    console.log('Redefinindo senha com token:', resetToken.value);
+    await api.post('auth/reset-password', {
+      token: resetToken.value,
+      newPassword: password.value,
+    });
+
+    $q.notify({
+      type: 'positive',
+      message: 'Senha redefinida com sucesso!',
+    });
+
     await router.push('/login');
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Link inválido ou expirado. Solicite um novo.'),
+    });
   } finally {
     loading.value = false;
   }
