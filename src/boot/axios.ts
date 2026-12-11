@@ -1,5 +1,6 @@
 import { defineBoot } from '#q-app';
 import axios, { type AxiosInstance } from 'axios';
+import { STORAGE_TOKEN_KEY } from '@/utils/constants';
 
 declare module 'vue' {
   interface ComponentCustomProperties {
@@ -14,6 +15,14 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem(STORAGE_TOKEN_KEY);
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
 
 export default defineBoot(({ app }) => {
