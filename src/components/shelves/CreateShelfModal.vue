@@ -121,6 +121,7 @@
           rounded
           color="primary"
           label="Criar Estante"
+          :loading="shelfStore.loading"
           :disable="!form.name.trim()"
           @click="handleCreateShelf"
         />
@@ -184,10 +185,10 @@ function toggleBookSelection(bookId: string) {
   }
 }
 
-function handleCreateShelf() {
+async function handleCreateShelf() {
   if (!form.value.name.trim()) return;
 
-  const createdShelf = shelfStore.createShelf({
+  const createdShelf = await shelfStore.createShelf({
     name: form.value.name,
     ...(form.value.description.trim() ? { description: form.value.description } : {}),
     bookIds: selectedBookIds.value,

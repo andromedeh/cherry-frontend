@@ -1,6 +1,5 @@
 <template>
   <q-layout view="lHh Lpr lFf">
-    <!-- Barra superior visível apenas em telas pequenas -->
     <q-header class="bg-transparent text-dark lt-md" style="border-bottom: 1px solid var(--cherry-border)">
       <q-toolbar class="bg-white">
         <q-btn flat dense round icon="menu" color="primary" @click="leftDrawerOpen = !leftDrawerOpen" />
@@ -29,16 +28,27 @@
 
           <!-- Mini Perfil do Usuário -->
           <div
-            class="row items-center q-pa-sm q-mb-md cursor-pointer rounded-borders"
+            class="row items-center no-wrap q-pa-sm q-mb-md cursor-pointer rounded-borders"
             style="border: 1px solid var(--cherry-border); border-radius: 12px;"
-            @click="$router.push({ name: 'profile' })"
+            @click="void router.push({ name: 'profile' })"
           >
-            <q-avatar size="40px" class="q-mr-sm bg-secondary text-white">
-              <img v-if="user.avatarUrl" :src="user.avatarUrl" alt="Avatar" />
+            <q-avatar
+              size="40px"
+              class="q-mr-sm bg-secondary text-white"
+              style="flex-shrink: 0"
+            >
+              <img
+                v-if="user?.avatarUrl"
+                :src="user.avatarUrl"
+                alt="Avatar"
+                style="object-fit: cover"
+              />
               <span v-else class="text-weight-bold">{{ userInitials }}</span>
             </q-avatar>
-            <div class="col ellipsis">
-              <div class="text-subtitle2 text-weight-medium ellipsis">{{ user.name }}</div>
+            <div class="col" style="min-width: 0">
+              <div class="text-subtitle2 text-weight-medium ellipsis">
+                {{ user?.name || 'Leitor(a)' }}
+              </div>
               <div class="text-caption text-grey-6 ellipsis">Ver meus dados</div>
             </div>
           </div>
@@ -146,27 +156,32 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
+import { useAuthStore } from '@/stores/auth-store';
+import { useBookStore } from '@/stores/book-store';
 import { useShelfStore, type Shelf } from '@/stores/shelf-store';
 import CreateShelfModal from '@/components/shelves/CreateShelfModal.vue';
 
 const router = useRouter();
+const authStore = useAuthStore();
+const bookStore = useBookStore();
 const shelfStore = useShelfStore();
+
+const { user } = storeToRefs(authStore);
 const { shelvesWithCount } = storeToRefs(shelfStore);
 
 const leftDrawerOpen = ref(false);
 const isCreateShelfModalOpen = ref(false);
 
-// Dados mockados temporários
-const user = ref({
-  name: 'Andreina',
-  avatarUrl: '',
+const userInitials = computed(() => {
+  const name = user.value?.name?.trim();
+  return name ? name.charAt(0).toUpperCase() : 'U';
 });
 
-const userInitials = computed(() => {
-  return user.value.name ? user.value.name.charAt(0).toUpperCase() : 'C';
+onMounted(() => {
+  void Promise.all([bookStore.fetchBooks(), shelfStore.fetchShelves()]);
 });
 
 function openCreateShelfModal() {
@@ -177,7 +192,10 @@ async function handleShelfCreated(shelf: Shelf) {
   await router.push({ name: 'shelf', params: { id: shelf.id } });
 }
 
-function handleLogout() {
-  void router.push({ name: 'login' });
+async function handleLogout() {
+  authStore.logout();
+  bookStore.books = [];
+  shelfStore.shelves = [];
+  await router.push({ name: 'login' });
 }
 </script>
