@@ -7,7 +7,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  avatarUrl?: string | undefined;
+  avatarUrl?: string | null | undefined;
 }
 
 export interface LoginPayload {
@@ -19,6 +19,17 @@ export interface RegisterPayload {
   name: string;
   email: string;
   password: string;
+}
+
+export interface UpdateProfilePayload {
+  name?: string;
+  email?: string;
+  avatarUrl?: string | null;
+}
+
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
 }
 
 interface AuthResponse {
@@ -41,13 +52,25 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.setItem(STORAGE_TOKEN_KEY, accessToken);
   }
 
-  async function fetchCurrentUser(accessToken: string): Promise<User> {
-    const { data } = await api.get<User>('/users/me', {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
+  async function fetchCurrentUser(accessToken?: string): Promise<User> {
+    const { data } = await api.get<User>(
+      '/users/me',
+      accessToken
+        ? {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
+          }
+        : undefined,
+    );
     return data;
+  }
+
+  async function fetchProfile(): Promise<void> {
+    if (!token.value) return;
+    const data = await fetchCurrentUser();
+    user.value = data;
+    localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(data));
   }
 
   async function login(payload: LoginPayload): Promise<void> {
@@ -72,10 +95,25 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  function updateProfile(updatedData: Partial<Omit<User, 'id'>>) {
+  async function updateProfile(updatedData: UpdateProfilePayload): Promise<void> {
     if (!user.value) return;
-    user.value = { ...user.value, ...updatedData };
-    localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user.value));
+    loading.value = true;
+    try {
+      const { data } = await api.patch<User>('/users/me', updatedData);
+      user.value = { ...user.value, ...data };
+      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user.value));
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function changePassword(payload: ChangePasswordPayload): Promise<void> {
+    loading.value = true;
+    try {
+      await api.put('/auth/change-password', payload);
+    } finally {
+      loading.value = false;
+    }
   }
 
   function logout() {
@@ -90,9 +128,11 @@ export const useAuthStore = defineStore('auth', () => {
     token,
     loading,
     isAuthenticated,
+    fetchProfile,
     login,
     register,
     updateProfile,
+    changePassword,
     logout,
   };
 });

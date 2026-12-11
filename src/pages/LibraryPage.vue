@@ -35,8 +35,18 @@
       @clear="resetFilters"
     />
 
+    <!-- Estado de Carregamento Inicial -->
     <div
-      v-if="filteredBooks.length === 0"
+      v-if="bookStore.loading && books.length === 0"
+      class="cherry-card q-pa-xl flex flex-center column text-center"
+    >
+      <q-spinner-dots color="primary" size="42px" class="q-mb-sm" />
+      <div class="text-body2 text-grey-7">Carregando sua biblioteca...</div>
+    </div>
+
+    <!-- Estado Vazio -->
+    <div
+      v-else-if="filteredBooks.length === 0"
       class="cherry-card q-pa-xl flex flex-center column text-center"
     >
       <q-icon name="auto_stories" size="48px" color="secondary" class="q-mb-md" />
@@ -118,8 +128,15 @@
           </div>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat rounded label="Cancelar" color="grey-7" v-close-popup />
-          <q-btn unelevated rounded label="Excluir" color="negative" @click="executeDeleteBook" />
+          <q-btn flat rounded label="Cancelar" color="grey-7" :disable="deleting" v-close-popup />
+          <q-btn
+            unelevated
+            rounded
+            label="Excluir"
+            color="negative"
+            :loading="deleting"
+            @click="executeDeleteBook"
+          />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -127,9 +144,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
+import { useQuasar } from 'quasar';
+import { isAxiosError } from 'axios';
 import { useBookStore } from '../stores/book-store';
+import { useShelfStore } from '../stores/shelf-store';
 import { type Book } from '../utils/constants';
 import ViewToggle from '../components/common/ViewToggle.vue';
 import FilterBar from '../components/common/FilterBar.vue';
@@ -138,7 +158,9 @@ import BookRowItem from '../components/books/BookRowItem.vue';
 import BookFormModal from '../components/books/BookFormModal.vue';
 import BookDetailsModal from '../components/books/BookDetailsModal.vue';
 
+const $q = useQuasar();
 const bookStore = useBookStore();
+const shelfStore = useShelfStore();
 const { books, viewMode, filters, filteredBooks } = storeToRefs(bookStore);
 
 // Modais
@@ -150,6 +172,29 @@ const selectedBook = ref<Book | null>(null);
 
 const isDeleteModalOpen = ref(false);
 const bookToDelete = ref<Book | null>(null);
+const deleting = ref(false);
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (isAxiosError(error)) {
+    const message = error.response?.data?.message;
+    if (Array.isArray(message)) return message[0];
+    if (typeof message === 'string') return message;
+  }
+  return fallback;
+}
+
+onMounted(async () => {
+  if (books.value.length === 0) {
+    try {
+      await bookStore.fetchBooks();
+    } catch (error) {
+      $q.notify({
+        type: 'negative',
+        message: getErrorMessage(error, 'Não foi possível carregar os livros.'),
+      });
+    }
+  }
+});
 
 function resetFilters() {
   bookStore.resetFilters();
@@ -175,14 +220,29 @@ function openEditFromDetails(book: Book) {
   openEditModal(book);
 }
 
-function handleSaveBook(bookData: Omit<Book, 'id'> & { id?: string }) {
-  if (bookData.id) {
-    bookStore.updateBook(bookData.id, bookData);
-    if (selectedBook.value?.id === bookData.id) {
-      selectedBook.value = { ...bookData, id: bookData.id };
+async function handleSaveBook(bookData: Omit<Book, 'id'> & { id?: string }) {
+  try {
+    if (bookData.id) {
+      const updated = await bookStore.updateBook(bookData.id, bookData);
+      if (selectedBook.value?.id === updated.id) {
+        selectedBook.value = updated;
+      }
+      $q.notify({
+        type: 'positive',
+        message: 'Livro atualizado com sucesso!',
+      });
+    } else {
+      await bookStore.addBook(bookData);
+      $q.notify({
+        type: 'positive',
+        message: 'Livro adicionado à biblioteca!',
+      });
     }
-  } else {
-    bookStore.addBook(bookData);
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Não foi possível salvar o livro.'),
+    });
   }
 }
 
@@ -191,12 +251,30 @@ function confirmDeleteBook(book: Book) {
   isDeleteModalOpen.value = true;
 }
 
-function executeDeleteBook() {
+async function executeDeleteBook() {
   if (!bookToDelete.value) return;
-  bookStore.deleteBook(bookToDelete.value.id);
-  isDeleteModalOpen.value = false;
-  isDetailsModalOpen.value = false;
-  bookToDelete.value = null;
+  deleting.value = true;
+  try {
+    const removedId = bookToDelete.value.id;
+    await bookStore.deleteBook(removedId);
+    await shelfStore.fetchShelves();
+
+    isDeleteModalOpen.value = false;
+    isDetailsModalOpen.value = false;
+    bookToDelete.value = null;
+
+    $q.notify({
+      type: 'positive',
+      message: 'Livro removido da biblioteca.',
+    });
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Não foi possível excluir o livro.'),
+    });
+  } finally {
+    deleting.value = false;
+  }
 }
 
 function handleManageShelves(book: Book) {

@@ -1,8 +1,18 @@
 <template>
-  <q-page class="q-pa-md q-pa-lg-xl" style="max-width: 1280px; margin: 32px auto" >
+  <q-page class="q-pa-md q-pa-lg-xl" style="max-width: 1280px; margin: 32px auto">
+    <!-- Estado de Carregamento -->
+    <div
+      v-if="shelfStore.loading && !currentShelf"
+      class="cherry-card q-pa-xl flex flex-center column text-center"
+      style="max-width: 440px; margin: 10% auto"
+    >
+      <q-spinner-dots color="primary" size="42px" class="q-mb-sm" />
+      <div class="text-body2 text-grey-7">Carregando estante...</div>
+    </div>
+
     <!-- Estado caso o ID da estante não exista -->
     <div
-      v-if="!currentShelf"
+      v-else-if="!currentShelf"
       class="cherry-card q-pa-xl flex flex-center column text-center"
       style="max-width: 440px; margin: 10% auto"
     >
@@ -232,8 +242,9 @@
               <q-item-section side>
                 <q-checkbox
                   :model-value="shelfStore.isBookInShelf(shelfId, book.id)"
+                  :disable="togglingBookId === book.id"
                   color="primary"
-                  @update:model-value="shelfStore.toggleBookInShelf(shelfId, book.id)"
+                  @update:model-value="handleToggleBookInShelf(book.id)"
                 />
               </q-item-section>
 
@@ -311,6 +322,7 @@
             rounded
             color="primary"
             label="Salvar"
+            :loading="savingShelf"
             :disable="!editShelfForm.name.trim()"
             @click="saveShelfChanges"
           />
@@ -329,12 +341,13 @@
           </div>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat rounded label="Cancelar" color="grey-7" v-close-popup />
+          <q-btn flat rounded label="Cancelar" color="grey-7" :disable="removingBook" v-close-popup />
           <q-btn
             unelevated
             rounded
             label="Remover"
             color="negative"
+            :loading="removingBook"
             @click="executeRemoveBookFromShelf"
           />
         </q-card-actions>
@@ -352,8 +365,15 @@
           </div>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat rounded label="Cancelar" color="grey-7" v-close-popup />
-          <q-btn unelevated rounded label="Excluir" color="negative" @click="executeDeleteShelf" />
+          <q-btn flat rounded label="Cancelar" color="grey-7" :disable="deletingShelf" v-close-popup />
+          <q-btn
+            unelevated
+            rounded
+            label="Excluir"
+            color="negative"
+            :loading="deletingShelf"
+            @click="executeDeleteShelf"
+          />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -379,6 +399,8 @@
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
+import { useQuasar } from 'quasar';
+import { isAxiosError } from 'axios';
 import { useBookStore } from '../stores/book-store';
 import { useShelfStore } from '../stores/shelf-store';
 import { type Book, type ReadingStatus } from '../utils/constants';
@@ -389,6 +411,7 @@ import BookRowItem from '../components/books/BookRowItem.vue';
 import BookDetailsModal from '../components/books/BookDetailsModal.vue';
 import BookFormModal from '../components/books/BookFormModal.vue';
 
+const $q = useQuasar();
 const route = useRoute();
 const router = useRouter();
 const bookStore = useBookStore();
@@ -399,6 +422,15 @@ const { books: allLibraryBooks, viewMode } = storeToRefs(bookStore);
 const shelfId = computed(() => String(route.params.id ?? ''));
 const currentShelf = computed(() => shelfStore.getShelfById(shelfId.value));
 const shelfBooks = computed(() => shelfStore.getBooksByShelfId(shelfId.value));
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (isAxiosError(error)) {
+    const message = error.response?.data?.message;
+    if (Array.isArray(message)) return message[0];
+    if (typeof message === 'string') return message;
+  }
+  return fallback;
+}
 
 // Filtros locais desta estante
 const filters = ref<{
@@ -438,7 +470,6 @@ function resetFilters() {
   };
 }
 
-// Limpa os filtros sempre que o usuário alternar entre uma estante e outra no menu
 watch(shelfId, () => {
   resetFilters();
 });
@@ -446,6 +477,7 @@ watch(shelfId, () => {
 // Modal de selecionar livros da biblioteca
 const isManageBooksModalOpen = ref(false);
 const librarySearchTerm = ref('');
+const togglingBookId = ref<string | null>(null);
 
 const selectableLibraryBooks = computed(() => {
   const query = librarySearchTerm.value.trim().toLowerCase();
@@ -463,8 +495,24 @@ function openManageBooksModal() {
   isManageBooksModalOpen.value = true;
 }
 
+async function handleToggleBookInShelf(bookId: string) {
+  if (togglingBookId.value) return;
+  togglingBookId.value = bookId;
+  try {
+    await shelfStore.toggleBookInShelf(shelfId.value, bookId);
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Não foi possível atualizar os livros da estante.'),
+    });
+  } finally {
+    togglingBookId.value = null;
+  }
+}
+
 // Modal de editar estante
 const isEditShelfModalOpen = ref(false);
+const savingShelf = ref(false);
 const editShelfForm = ref({
   name: '',
   description: '',
@@ -479,43 +527,87 @@ function openEditShelfModal() {
   isEditShelfModalOpen.value = true;
 }
 
-function saveShelfChanges() {
+async function saveShelfChanges() {
   if (!currentShelf.value || !editShelfForm.value.name.trim()) return;
-  shelfStore.updateShelf(currentShelf.value.id, {
-    name: editShelfForm.value.name,
-    description: editShelfForm.value.description || undefined,
-  });
-  isEditShelfModalOpen.value = false;
+  savingShelf.value = true;
+  try {
+    await shelfStore.updateShelf(currentShelf.value.id, {
+      name: editShelfForm.value.name,
+      description: editShelfForm.value.description || undefined,
+    });
+    isEditShelfModalOpen.value = false;
+    $q.notify({
+      type: 'positive',
+      message: 'Estante atualizada com sucesso!',
+    });
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Não foi possível atualizar a estante.'),
+    });
+  } finally {
+    savingShelf.value = false;
+  }
 }
 
 // Modal de remover livro apenas desta estante
 const isRemoveBookModalOpen = ref(false);
 const bookToRemove = ref<Book | null>(null);
+const removingBook = ref(false);
 
 function confirmRemoveBookFromShelf(book: Book) {
   bookToRemove.value = book;
   isRemoveBookModalOpen.value = true;
 }
 
-function executeRemoveBookFromShelf() {
+async function executeRemoveBookFromShelf() {
   if (!bookToRemove.value) return;
-  shelfStore.removeBookFromShelf(shelfId.value, bookToRemove.value.id);
-  isRemoveBookModalOpen.value = false;
-  isDetailsModalOpen.value = false;
-  bookToRemove.value = null;
+  removingBook.value = true;
+  try {
+    await shelfStore.removeBookFromShelf(shelfId.value, bookToRemove.value.id);
+    isRemoveBookModalOpen.value = false;
+    isDetailsModalOpen.value = false;
+    bookToRemove.value = null;
+    $q.notify({
+      type: 'positive',
+      message: 'Livro removido da estante.',
+    });
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Não foi possível remover o livro da estante.'),
+    });
+  } finally {
+    removingBook.value = false;
+  }
 }
 
 // Modal de excluir a estante inteira
 const isDeleteShelfModalOpen = ref(false);
+const deletingShelf = ref(false);
 
 async function executeDeleteShelf() {
   if (!currentShelf.value) return;
-  shelfStore.deleteShelf(currentShelf.value.id);
-  isDeleteShelfModalOpen.value = false;
-  await router.push({ name: 'library' });
+  deletingShelf.value = true;
+  try {
+    await shelfStore.deleteShelf(currentShelf.value.id);
+    isDeleteShelfModalOpen.value = false;
+    $q.notify({
+      type: 'positive',
+      message: 'Estante excluída com sucesso.',
+    });
+    await router.push({ name: 'library' });
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Não foi possível excluir a estante.'),
+    });
+  } finally {
+    deletingShelf.value = false;
+  }
 }
 
-// Modais de detalhes e edição do livro (sincronizados com bookStore)
+// Modais de detalhes e edição do livro
 const isDetailsModalOpen = ref(false);
 const selectedBook = ref<Book | null>(null);
 
@@ -537,11 +629,22 @@ function openEditFromDetails(book: Book) {
   openEditBookModal(book);
 }
 
-function handleSaveBook(bookData: Omit<Book, 'id'> & { id?: string }) {
+async function handleSaveBook(bookData: Omit<Book, 'id'> & { id?: string }) {
   if (!bookData.id) return;
-  bookStore.updateBook(bookData.id, bookData);
-  if (selectedBook.value?.id === bookData.id) {
-    selectedBook.value = { ...bookData, id: bookData.id };
+  try {
+    const updated = await bookStore.updateBook(bookData.id, bookData);
+    if (selectedBook.value?.id === updated.id) {
+      selectedBook.value = updated;
+    }
+    $q.notify({
+      type: 'positive',
+      message: 'Livro atualizado com sucesso!',
+    });
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Não foi possível atualizar o livro.'),
+    });
   }
 }
 </script>
