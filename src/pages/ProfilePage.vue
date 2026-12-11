@@ -138,7 +138,7 @@
           </div>
 
           <!-- Botão Salvar -->
-          <div class="row items-center justify-end q-pt-xs">
+          <div class="row items-center justify-center q-pt-xs">
             <q-btn
               unelevated
               rounded
@@ -206,12 +206,20 @@
                 outlined
                 rounded
                 label="Confirmar nova senha"
-                :type="showNewPwd ? 'text' : 'password'"
-              />
+                :type="showConfirmPwd ? 'text' : 'password'"
+              >
+                <template #append>
+                  <q-icon
+                    :name="showConfirmPwd  ? 'visibility' : 'visibility_off'"
+                    class="cursor-pointer text-grey-6"
+                    @click="showConfirmPwd  = !showConfirmPwd "
+                  />
+                </template>
+              </q-input>
             </div>
           </div>
 
-          <div class="row items-center justify-end q-pt-xs">
+          <div class="row items-center justify-center q-pt-xs">
             <q-btn
               outline
               rounded
@@ -377,6 +385,7 @@ const passwordForm = ref({
 });
 const showCurrentPwd = ref(false);
 const showNewPwd = ref(false);
+const showConfirmPwd = ref(false);
 const savingPassword = ref(false);
 
 async function handleChangePassword() {

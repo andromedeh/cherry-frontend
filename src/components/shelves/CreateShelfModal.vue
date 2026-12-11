@@ -114,7 +114,7 @@
       </q-card-section>
 
       <!-- Rodapé -->
-      <q-card-actions align="right" class="q-pt-sm">
+      <q-card-actions align="center" class="q-pt-sm" style="gap: 15px">
         <q-btn flat rounded label="Cancelar" color="grey-7" v-close-popup />
         <q-btn
           unelevated

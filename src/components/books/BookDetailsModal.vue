@@ -202,7 +202,6 @@ watch(
   },
 );
 
-// Detecta o pixel transparente 1x1 que a Open Library envia quando não acha o ISBN
 function checkBlankCover(src: string) {
   const img = new Image();
   img.onload = () => {
