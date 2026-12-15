@@ -73,6 +73,7 @@
             type="submit"
             label="Cadastrar"
             color="primary"
+            :loading="authStore.loading"
             class="self-center q-px-xl q-py-xs q-mt-xs"
             style="min-width: 200px"
           />
@@ -100,8 +101,10 @@ import { ref } from 'vue';
 import { useQuasar } from 'quasar';
 import { isAxiosError } from 'axios';
 import { useAuthStore } from '../../stores/auth-store';
+import { useRouter } from 'vue-router';
 
 const $q = useQuasar();
+const router = useRouter();
 const authStore = useAuthStore();
 
 const email = ref('');
@@ -142,9 +145,10 @@ async function register() {
 
     $q.notify({
       type: 'positive',
-      message: 'Cadastro realizado com sucesso! Faça login com as novas credenciais para entrar!',
+      message: 'Cadastro realizado com sucesso! Ative seu e-mail para acessar a biblioteca!',
     });
 
+    await router.push({ name: 'login' });
   } catch (error) {
     $q.notify({
       type: 'negative',

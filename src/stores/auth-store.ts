@@ -33,8 +33,9 @@ export interface ChangePasswordPayload {
 }
 
 interface AuthResponse {
-  token: string;
+  token?: string;
   user?: User;
+  message?: string;
 }
 
 export const useAuthStore = defineStore('auth', () => {
@@ -77,6 +78,11 @@ export const useAuthStore = defineStore('auth', () => {
     loading.value = true;
     try {
       const { data } = await api.post<AuthResponse>('/auth/login', payload);
+
+      if (!data.token) {
+        throw new Error('Token de acesso não retornado pelo servidor.');
+      }
+
       const userData = data.user ?? (await fetchCurrentUser(data.token));
       setSession(userData, data.token);
     } finally {
@@ -88,8 +94,10 @@ export const useAuthStore = defineStore('auth', () => {
     loading.value = true;
     try {
       const { data } = await api.post<AuthResponse>('/auth/signup', payload);
-      const userData = data.user ?? (await fetchCurrentUser(data.token));
-      setSession(userData, data.token);
+      if (data.token) {
+        const userData = data.user ?? (await fetchCurrentUser(data.token));
+        setSession(userData, data.token);
+      }
     } finally {
       loading.value = false;
     }
