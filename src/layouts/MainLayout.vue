@@ -64,7 +64,7 @@
               class="rounded-borders"
             >
               <q-item-section avatar style="min-width: 36px;">
-                <q-icon name="local_library" size="20px" />
+                <q-icon name="import_contacts" size="20px" />
               </q-item-section>
               <q-item-section>Minha Biblioteca</q-item-section>
             </q-item>

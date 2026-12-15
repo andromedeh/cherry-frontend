@@ -12,7 +12,7 @@
             alt="Cherry Library Logo"
             style="width: 60%; height: auto;"
           />
-          <div class="text-body2 text-grey-7 q-mt-xs">
+          <div class="text-body2 text-grey-7 q-sm-xs">
             {{
               hasToken
                 ? 'Redefina sua senha!'
@@ -28,7 +28,7 @@
             v-if="!emailSent"
             @submit.prevent="requestPasswordReset"
             class="column"
-            style="gap: 20px"
+            style="gap: 10px"
           >
             <q-input
               outlined
@@ -57,6 +57,15 @@
               class="self-center q-px-xl q-py-xs q-mt-xs"
               style="min-width: 200px"
             />
+            <q-btn
+              flat
+              dense
+              no-caps
+              class="text-body2 text-grey-8 link-underlined"
+              :to="{ name: 'login' }"
+            >
+              Voltar para o login.
+            </q-btn>
           </q-form>
 
           <div v-else class="column items-center text-center" style="gap: 16px">
@@ -72,6 +81,17 @@
               color="primary"
               @click="emailSent = false"
             />
+            <div class="row justify-center q-mt-xs">
+            <q-btn
+              flat
+              dense
+              no-caps
+              class="text-body2 text-grey-8 link-underlined"
+              :to="{ name: 'login' }"
+            >
+              Voltar para o login.
+            </q-btn>
+          </div>
           </div>
         </template>
 
@@ -79,9 +99,9 @@
           v-else
           @submit.prevent="resetPassword"
           class="column"
-          style="gap: 20px"
+          style="gap: 10px"
         >
-          <div class="column" style="gap: 20px">
+          <div class="column" style="gap: 10px">
             <q-input
               outlined
               rounded
@@ -141,6 +161,15 @@
             class="self-center q-px-xl q-py-xs q-mt-xs"
             style="min-width: 200px"
           />
+          <q-btn
+              flat
+              dense
+              no-caps
+              class="text-body2 text-grey-8 link-underlined"
+              :to="{ name: 'login' }"
+            >
+              Voltar para o login.
+            </q-btn>
         </q-form>
       </q-card-section>
     </q-card>
@@ -213,10 +242,10 @@ async function resetPassword() {
 
     $q.notify({
       type: 'positive',
-      message: 'Senha redefinida com sucesso!',
+      message: 'Senha redefinida com sucesso! Faça login com suas novas credenciais!',
     });
 
-    await router.push('/login');
+    await router.push({ name: 'login' })
   } catch (error) {
     $q.notify({
       type: 'negative',
