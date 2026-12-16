@@ -35,8 +35,18 @@
       @clear="resetFilters"
     />
 
+    <!-- Estado de Carregamento Inicial -->
     <div
-      v-if="filteredBooks.length === 0"
+      v-if="bookStore.loading && books.length === 0"
+      class="cherry-card q-pa-xl flex flex-center column text-center"
+    >
+      <q-spinner-dots color="primary" size="42px" class="q-mb-sm" />
+      <div class="text-body2 text-grey-7">Carregando sua biblioteca...</div>
+    </div>
+
+    <!-- Estado Vazio -->
+    <div
+      v-else-if="filteredBooks.length === 0"
       class="cherry-card q-pa-xl flex flex-center column text-center"
     >
       <q-icon name="auto_stories" size="48px" color="secondary" class="q-mb-md" />
@@ -108,6 +118,72 @@
       @manage-shelves="handleManageShelves"
     />
 
+    <!-- Modal de adicionar/remover o livro das estantes -->
+    <q-dialog v-model="isManageShelvesModalOpen">
+      <q-card class="cherry-card q-pa-md" style="width: 100%; max-width: 520px">
+        <q-card-section class="row items-start justify-between no-wrap q-pb-sm">
+          <div class="col q-pr-sm" style="min-width: 0">
+            <div class="font-serif text-h5 text-weight-bold text-primary">Estantes do Livro</div>
+            <div class="text-caption text-grey-7">
+              Escolha as estantes que devem conter
+              <strong>{{ selectedBook?.title }}</strong>
+            </div>
+          </div>
+          <q-btn flat round dense icon="close" color="grey-7" v-close-popup />
+        </q-card-section>
+
+        <q-card-section class="q-pt-xs">
+          <q-list
+            v-if="shelfStore.shelves.length > 0"
+            bordered
+            separator
+            class="rounded-borders bg-white"
+            style="max-height: 340px; overflow-y: auto; border-color: var(--cherry-border)"
+          >
+            <q-item
+              v-for="shelf in shelfStore.shelves"
+              :key="shelf.id"
+              tag="label"
+              clickable
+              v-ripple
+            >
+              <q-item-section side>
+                <q-checkbox
+                  :model-value="
+                    selectedBook ? shelfStore.isBookInShelf(shelf.id, selectedBook.id) : false
+                  "
+                  :disable="togglingShelfId !== null"
+                  color="primary"
+                  @update:model-value="handleToggleBookInShelf(shelf.id)"
+                />
+              </q-item-section>
+              <q-item-section>
+                <q-item-label class="text-weight-medium">{{ shelf.name }}</q-item-label>
+                <q-item-label v-if="shelf.description" caption>
+                  {{ shelf.description }}
+                </q-item-label>
+              </q-item-section>
+            </q-item>
+          </q-list>
+
+          <div v-else class="q-pa-md text-center text-body2 text-grey-7">
+            Você ainda não criou nenhuma estante.
+          </div>
+        </q-card-section>
+
+        <q-card-actions align="center" class="q-pt-sm">
+          <q-btn
+            unelevated
+            rounded
+            color="primary"
+            label="Concluir"
+            class="q-px-xl"
+            v-close-popup
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
     <!-- Modal de Confirmação de Exclusão -->
     <q-dialog v-model="isDeleteModalOpen">
       <q-card class="cherry-card q-pa-sm" style="min-width: 320px">
@@ -118,8 +194,15 @@
           </div>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat rounded label="Cancelar" color="grey-7" v-close-popup />
-          <q-btn unelevated rounded label="Excluir" color="negative" @click="executeDeleteBook" />
+          <q-btn flat rounded label="Cancelar" color="grey-7" :disable="deleting" v-close-popup />
+          <q-btn
+            unelevated
+            rounded
+            label="Excluir"
+            color="negative"
+            :loading="deleting"
+            @click="executeDeleteBook"
+          />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -127,9 +210,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
+import { useQuasar } from 'quasar';
+import { isAxiosError } from 'axios';
 import { useBookStore } from '../stores/book-store';
+import { useShelfStore } from '../stores/shelf-store';
 import { type Book } from '../utils/constants';
 import ViewToggle from '../components/common/ViewToggle.vue';
 import FilterBar from '../components/common/FilterBar.vue';
@@ -138,7 +224,9 @@ import BookRowItem from '../components/books/BookRowItem.vue';
 import BookFormModal from '../components/books/BookFormModal.vue';
 import BookDetailsModal from '../components/books/BookDetailsModal.vue';
 
+const $q = useQuasar();
 const bookStore = useBookStore();
+const shelfStore = useShelfStore();
 const { books, viewMode, filters, filteredBooks } = storeToRefs(bookStore);
 
 // Modais
@@ -148,8 +236,34 @@ const bookToEdit = ref<Book | null>(null);
 const isDetailsModalOpen = ref(false);
 const selectedBook = ref<Book | null>(null);
 
+const isManageShelvesModalOpen = ref(false);
+const togglingShelfId = ref<string | null>(null);
+
 const isDeleteModalOpen = ref(false);
 const bookToDelete = ref<Book | null>(null);
+const deleting = ref(false);
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (isAxiosError(error)) {
+    const message = error.response?.data?.message;
+    if (Array.isArray(message)) return message[0];
+    if (typeof message === 'string') return message;
+  }
+  return fallback;
+}
+
+onMounted(async () => {
+  if (books.value.length === 0) {
+    try {
+      await bookStore.fetchBooks();
+    } catch (error) {
+      $q.notify({
+        type: 'negative',
+        message: getErrorMessage(error, 'Não foi possível carregar os livros.'),
+      });
+    }
+  }
+});
 
 function resetFilters() {
   bookStore.resetFilters();
@@ -175,14 +289,29 @@ function openEditFromDetails(book: Book) {
   openEditModal(book);
 }
 
-function handleSaveBook(bookData: Omit<Book, 'id'> & { id?: string }) {
-  if (bookData.id) {
-    bookStore.updateBook(bookData.id, bookData);
-    if (selectedBook.value?.id === bookData.id) {
-      selectedBook.value = { ...bookData, id: bookData.id };
+async function handleSaveBook(bookData: Omit<Book, 'id'> & { id?: string }) {
+  try {
+    if (bookData.id) {
+      const updated = await bookStore.updateBook(bookData.id, bookData);
+      if (selectedBook.value?.id === updated.id) {
+        selectedBook.value = updated;
+      }
+      $q.notify({
+        type: 'positive',
+        message: 'Livro atualizado com sucesso!',
+      });
+    } else {
+      await bookStore.addBook(bookData);
+      $q.notify({
+        type: 'positive',
+        message: 'Livro adicionado à biblioteca!',
+      });
     }
-  } else {
-    bookStore.addBook(bookData);
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Não foi possível salvar o livro.'),
+    });
   }
 }
 
@@ -191,15 +320,56 @@ function confirmDeleteBook(book: Book) {
   isDeleteModalOpen.value = true;
 }
 
-function executeDeleteBook() {
+async function executeDeleteBook() {
   if (!bookToDelete.value) return;
-  bookStore.deleteBook(bookToDelete.value.id);
-  isDeleteModalOpen.value = false;
-  isDetailsModalOpen.value = false;
-  bookToDelete.value = null;
+  deleting.value = true;
+  try {
+    const removedId = bookToDelete.value.id;
+    await bookStore.deleteBook(removedId);
+    await shelfStore.fetchShelves();
+
+    isDeleteModalOpen.value = false;
+    isDetailsModalOpen.value = false;
+    bookToDelete.value = null;
+
+    $q.notify({
+      type: 'positive',
+      message: 'Livro removido da biblioteca.',
+    });
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Não foi possível excluir o livro.'),
+    });
+  } finally {
+    deleting.value = false;
+  }
 }
 
 function handleManageShelves(book: Book) {
-  console.log('Gerenciar estantes do livro:', book.title);
+  selectedBook.value = book;
+  isDetailsModalOpen.value = false;
+  isManageShelvesModalOpen.value = true;
+}
+
+async function handleToggleBookInShelf(shelfId: string) {
+  if (!selectedBook.value || togglingShelfId.value) return;
+
+  const wasInShelf = shelfStore.isBookInShelf(shelfId, selectedBook.value.id);
+  togglingShelfId.value = shelfId;
+  try {
+    await shelfStore.toggleBookInShelf(shelfId, selectedBook.value.id);
+    $q.notify({
+      type: 'positive',
+      message: wasInShelf ? 'Livro removido da estante.' : 'Livro adicionado à estante.',
+    });
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Não foi possível atualizar a estante.'),
+    });
+  } finally {
+    togglingShelfId.value = null;
+  }
 }
 </script>

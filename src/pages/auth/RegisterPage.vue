@@ -73,6 +73,7 @@
             type="submit"
             label="Cadastrar"
             color="primary"
+            :loading="authStore.loading"
             class="self-center q-px-xl q-py-xs q-mt-xs"
             style="min-width: 200px"
           />
@@ -97,23 +98,62 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useQuasar } from 'quasar';
+import { isAxiosError } from 'axios';
+import { useAuthStore } from '../../stores/auth-store';
 import { useRouter } from 'vue-router';
-import { useAuthStore } from '@/stores/auth-store';
+
+const $q = useQuasar();
+const router = useRouter();
+const authStore = useAuthStore();
 
 const email = ref('');
 const password = ref('');
 const name = ref('');
 const isPassword = ref(true);
 
-const router = useRouter();
-const authStore = useAuthStore();
+function clearForm() {
+  name.value = '';
+  email.value = '';
+  password.value = '';
+}
+
+function getErrorMessage(error: unknown): string {
+  if (isAxiosError(error)) {
+    if (error.response?.status === 409) {
+      return 'E-mail já cadastrado!';
+    }
+    if (error.response?.status === 400){
+      return 'Senha muito curta. Mínimo de 6 caracteres.'
+    }
+    const message = error.response?.data?.message;
+    if (Array.isArray(message)) return message[0];
+    if (typeof message === 'string') return message;
+  }
+  return 'Não foi possível concluir o cadastro. Tente novamente.';
+}
 
 async function register() {
   try {
-    await authStore.register({ email: email.value, password: password.value, name: name.value });
+    await authStore.register({
+      name: name.value,
+      email: email.value,
+      password: password.value,
+    });
+
+    clearForm();
+
+    $q.notify({
+      type: 'positive',
+      message: 'Cadastro realizado com sucesso! Ative seu e-mail para acessar a biblioteca!',
+    });
+
     await router.push({ name: 'login' });
   } catch (error) {
-    console.error('Registration failed:', error);
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error),
+    });
   }
 }
 </script>

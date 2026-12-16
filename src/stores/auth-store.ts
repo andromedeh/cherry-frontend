@@ -1,12 +1,13 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
+import { api } from '@/boot/axios';
 import { STORAGE_USER_KEY, STORAGE_TOKEN_KEY } from '@/utils/constants';
 
 export interface User {
   id: string;
   name: string;
   email: string;
-  avatarUrl?: string | undefined;
+  avatarUrl?: string | null | undefined;
 }
 
 export interface LoginPayload {
@@ -18,6 +19,23 @@ export interface RegisterPayload {
   name: string;
   email: string;
   password: string;
+}
+
+export interface UpdateProfilePayload {
+  name?: string;
+  email?: string;
+  avatarUrl?: string | null;
+}
+
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+}
+
+interface AuthResponse {
+  token?: string;
+  user?: User;
+  message?: string;
 }
 
 export const useAuthStore = defineStore('auth', () => {
@@ -35,46 +53,75 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.setItem(STORAGE_TOKEN_KEY, accessToken);
   }
 
-  // TODO: substituir o bloco simulado pela chamada POST /auth/login no NestJS
+  async function fetchCurrentUser(accessToken?: string): Promise<User> {
+    const { data } = await api.get<User>(
+      '/users/me',
+      accessToken
+        ? {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
+          }
+        : undefined,
+    );
+    return data;
+  }
+
+  async function fetchProfile(): Promise<void> {
+    if (!token.value) return;
+    const data = await fetchCurrentUser();
+    user.value = data;
+    localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(data));
+  }
+
   async function login(payload: LoginPayload): Promise<void> {
     loading.value = true;
     try {
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      const { data } = await api.post<AuthResponse>('/auth/login', payload);
 
-      const mockUser: User = {
-        id: '1',
-        name: 'Andreina',
-        email: payload.email,
-      };
+      if (!data.token) {
+        throw new Error('Token de acesso não retornado pelo servidor.');
+      }
 
-      setSession(mockUser, 'mock-jwt-token-cherry-library');
+      const userData = data.user ?? (await fetchCurrentUser(data.token));
+      setSession(userData, data.token);
     } finally {
       loading.value = false;
     }
   }
 
-  // TODO: substituir o bloco simulado pela chamada POST /auth/register no NestJS
   async function register(payload: RegisterPayload): Promise<void> {
     loading.value = true;
     try {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-
-      const mockUser: User = {
-        id: String(Date.now()),
-        name: payload.name,
-        email: payload.email,
-      };
-
-      setSession(mockUser, 'mock-jwt-token-cherry-library');
+      const { data } = await api.post<AuthResponse>('/auth/signup', payload);
+      if (data.token) {
+        const userData = data.user ?? (await fetchCurrentUser(data.token));
+        setSession(userData, data.token);
+      }
     } finally {
       loading.value = false;
     }
   }
 
-  function updateProfile(updatedData: Partial<Omit<User, 'id'>>) {
+  async function updateProfile(updatedData: UpdateProfilePayload): Promise<void> {
     if (!user.value) return;
-    user.value = { ...user.value, ...updatedData };
-    localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user.value));
+    loading.value = true;
+    try {
+      const { data } = await api.patch<User>('/users/me', updatedData);
+      user.value = { ...user.value, ...data };
+      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user.value));
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function changePassword(payload: ChangePasswordPayload): Promise<void> {
+    loading.value = true;
+    try {
+      await api.put('/auth/change-password', payload);
+    } finally {
+      loading.value = false;
+    }
   }
 
   function logout() {
@@ -89,9 +136,11 @@ export const useAuthStore = defineStore('auth', () => {
     token,
     loading,
     isAuthenticated,
+    fetchProfile,
     login,
     register,
     updateProfile,
+    changePassword,
     logout,
   };
 });

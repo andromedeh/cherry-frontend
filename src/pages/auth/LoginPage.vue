@@ -97,20 +97,57 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useQuasar } from 'quasar';
 import { useRouter } from 'vue-router';
-import { useAuthStore } from '@/stores/auth-store';
-const router = useRouter();
+import { useAuthStore } from '../../stores/auth-store';
+import { isAxiosError } from 'axios';
+
+const $q = useQuasar();
 const authStore = useAuthStore();
+const router = useRouter();
+
 const email = ref('');
 const password = ref('');
 const isPassword = ref(true);
 
+function clearForm() {
+  email.value = '';
+  password.value = '';
+}
+
+function getErrorMessage(error: unknown): string {
+  if (isAxiosError(error)) {
+    if (error.response?.status === 401) {
+      return 'Credenciais inválidas!';
+    }
+    const message = error.response?.data?.message;
+    if (Array.isArray(message)) return message[0];
+    if (typeof message === 'string') return message;
+  }
+  return 'Não foi possível realizar o login. Tente novamente.';
+}
+
 async function handleLogin() {
   try {
-    await authStore.login({ email: email.value, password: password.value });
-    await router.push({ name: 'library' });
+    await authStore.login({
+      email: email.value,
+      password: password.value,
+    });
+
+    clearForm();
+
+    $q.notify({
+      type: 'positive',
+      message: 'Login realizado com sucesso!',
+    });
+
+    await router.push('/')
+
   } catch (error) {
-    console.error('Login failed:', error);
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error),
+    });
   }
 }
 </script>

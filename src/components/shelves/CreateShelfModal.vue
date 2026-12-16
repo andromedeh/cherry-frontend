@@ -114,13 +114,14 @@
       </q-card-section>
 
       <!-- Rodapé -->
-      <q-card-actions align="right" class="q-pt-sm">
+      <q-card-actions align="center" class="q-pt-sm" style="gap: 15px">
         <q-btn flat rounded label="Cancelar" color="grey-7" v-close-popup />
         <q-btn
           unelevated
           rounded
           color="primary"
           label="Criar Estante"
+          :loading="shelfStore.loading"
           :disable="!form.name.trim()"
           @click="handleCreateShelf"
         />
@@ -184,10 +185,10 @@ function toggleBookSelection(bookId: string) {
   }
 }
 
-function handleCreateShelf() {
+async function handleCreateShelf() {
   if (!form.value.name.trim()) return;
 
-  const createdShelf = shelfStore.createShelf({
+  const createdShelf = await shelfStore.createShelf({
     name: form.value.name,
     ...(form.value.description.trim() ? { description: form.value.description } : {}),
     bookIds: selectedBookIds.value,

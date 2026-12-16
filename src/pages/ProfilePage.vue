@@ -137,14 +137,8 @@
             </div>
           </div>
 
-          <!-- Feedback e Botão Salvar -->
-          <div class="row items-center justify-between q-pt-xs">
-            <div v-if="profileSuccessMessage" class="row items-center text-positive text-body2">
-              <q-icon name="check_circle" size="18px" class="q-mr-xs" />
-              <span>{{ profileSuccessMessage }}</span>
-            </div>
-            <div v-else />
-
+          <!-- Botão Salvar -->
+          <div class="row items-center justify-center q-pt-xs">
             <q-btn
               unelevated
               rounded
@@ -152,13 +146,14 @@
               color="primary"
               label="Salvar Alterações"
               class="q-px-lg"
+              :loading="savingProfile"
               :disable="!form.name.trim() || !form.email.trim()"
             />
           </div>
         </q-form>
       </q-card>
 
-      <!-- Card 2: Alterar Senha (preparado para o backend NestJS) -->
+      <!-- Card 2: Alterar Senha -->
       <q-card flat class="cherry-card q-pa-lg q-mb-lg">
         <div class="font-serif text-h5 text-weight-bold text-dark q-mb-xs">
           Segurança
@@ -211,17 +206,20 @@
                 outlined
                 rounded
                 label="Confirmar nova senha"
-                :type="showNewPwd ? 'text' : 'password'"
-              />
+                :type="showConfirmPwd ? 'text' : 'password'"
+              >
+                <template #append>
+                  <q-icon
+                    :name="showConfirmPwd  ? 'visibility' : 'visibility_off'"
+                    class="cursor-pointer text-grey-6"
+                    @click="showConfirmPwd  = !showConfirmPwd "
+                  />
+                </template>
+              </q-input>
             </div>
           </div>
 
-          <div class="row items-center justify-between q-pt-xs">
-            <div v-if="passwordFeedback" class="text-body2" :class="passwordFeedbackColor">
-              {{ passwordFeedback }}
-            </div>
-            <div v-else />
-
+          <div class="row items-center justify-center q-pt-xs">
             <q-btn
               outline
               rounded
@@ -229,6 +227,7 @@
               color="primary"
               label="Atualizar Senha"
               class="q-px-lg"
+              :loading="savingPassword"
               :disable="
                 !passwordForm.currentPassword ||
                 !passwordForm.newPassword ||
@@ -255,18 +254,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
+import { useQuasar } from 'quasar';
+import { isAxiosError } from 'axios';
 import { useAuthStore } from '@/stores/auth-store';
+import { useBookStore } from '@/stores/book-store';
+import { useShelfStore } from '@/stores/shelf-store';
 
+const $q = useQuasar();
 const router = useRouter();
 const authStore = useAuthStore();
+const bookStore = useBookStore();
+const shelfStore = useShelfStore();
 const { user } = storeToRefs(authStore);
 
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const avatarError = ref('');
-const profileSuccessMessage = ref('');
+const savingProfile = ref(false);
 
 const form = ref({
   name: '',
@@ -274,7 +280,26 @@ const form = ref({
   avatarUrl: '',
 });
 
-// Sincroniza o formulário sempre que os dados do usuário na authStore carregarem ou mudarem
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (isAxiosError(error)) {
+    if (error.response?.status === 409) {
+      return 'Este e-mail já está em uso por outra conta.';
+    }
+    const message = error.response?.data?.message;
+    if (Array.isArray(message)) return message[0];
+    if (typeof message === 'string') return message;
+  }
+  return fallback;
+}
+
+onMounted(async () => {
+  try {
+    await authStore.fetchProfile();
+  } catch {
+    // Mantém os dados em cache caso haja falha temporária de rede
+  }
+});
+
 watch(
   user,
   (currentUser) => {
@@ -304,7 +329,6 @@ function handleAvatarUpload(event: Event) {
   const file = target.files?.[0];
   if (!file) return;
 
-  // Limita a 2MB para evitar estourar o localStorage antes da integração com backend
   const maxBytes = 2 * 1024 * 1024;
   if (file.size > maxBytes) {
     avatarError.value = 'A imagem deve ter no máximo 2 MB.';
@@ -328,19 +352,29 @@ function removeAvatar() {
   avatarError.value = '';
 }
 
-function handleSaveProfile() {
+async function handleSaveProfile() {
   if (!form.value.name.trim() || !form.value.email.trim()) return;
 
-  authStore.updateProfile({
-    name: form.value.name.trim(),
-    email: form.value.email.trim(),
-    avatarUrl: form.value.avatarUrl.trim() || undefined,
-  });
+  savingProfile.value = true;
+  try {
+    await authStore.updateProfile({
+      name: form.value.name.trim(),
+      email: form.value.email.trim(),
+      avatarUrl: form.value.avatarUrl.trim() || null,
+    });
 
-  profileSuccessMessage.value = 'Dados atualizados com sucesso!';
-  setTimeout(() => {
-    profileSuccessMessage.value = '';
-  }, 3000);
+    $q.notify({
+      type: 'positive',
+      message: 'Dados atualizados com sucesso!',
+    });
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Não foi possível salvar as alterações.'),
+    });
+  } finally {
+    savingProfile.value = false;
+  }
 }
 
 // Formulário de senha
@@ -351,38 +385,57 @@ const passwordForm = ref({
 });
 const showCurrentPwd = ref(false);
 const showNewPwd = ref(false);
-const passwordFeedback = ref('');
-const passwordFeedbackColor = ref('text-positive');
+const showConfirmPwd = ref(false);
+const savingPassword = ref(false);
 
-function handleChangePassword() {
+async function handleChangePassword() {
   if (passwordForm.value.newPassword !== passwordForm.value.confirmPassword) {
-    passwordFeedbackColor.value = 'text-negative';
-    passwordFeedback.value = 'A nova senha e a confirmação não coincidem.';
+    $q.notify({
+      type: 'negative',
+      message: 'A nova senha e a confirmação não coincidem.',
+    });
     return;
   }
 
   if (passwordForm.value.newPassword.length < 6) {
-    passwordFeedbackColor.value = 'text-negative';
-    passwordFeedback.value = 'A nova senha deve ter pelo menos 6 caracteres.';
+    $q.notify({
+      type: 'negative',
+      message: 'A nova senha deve ter pelo menos 6 caracteres.',
+    });
     return;
   }
 
-  // TODO: substituir pela chamada PATCH /users/password no NestJS
-  passwordFeedbackColor.value = 'text-positive';
-  passwordFeedback.value = 'Senha atualizada com sucesso!';
-  passwordForm.value = {
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  };
+  savingPassword.value = true;
+  try {
+    await authStore.changePassword({
+      currentPassword: passwordForm.value.currentPassword,
+      newPassword: passwordForm.value.newPassword,
+    });
 
-  setTimeout(() => {
-    passwordFeedback.value = '';
-  }, 3000);
+    passwordForm.value = {
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: '',
+    };
+
+    $q.notify({
+      type: 'positive',
+      message: 'Senha atualizada com sucesso!',
+    });
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Senha atual incorreta ou erro ao atualizar.'),
+    });
+  } finally {
+    savingPassword.value = false;
+  }
 }
 
 async function handleLogout() {
   authStore.logout();
+  bookStore.books = [];
+  shelfStore.shelves = [];
   await router.push({ name: 'login' });
 }
 </script>
