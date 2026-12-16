@@ -118,6 +118,72 @@
       @manage-shelves="handleManageShelves"
     />
 
+    <!-- Modal de adicionar/remover o livro das estantes -->
+    <q-dialog v-model="isManageShelvesModalOpen">
+      <q-card class="cherry-card q-pa-md" style="width: 100%; max-width: 520px">
+        <q-card-section class="row items-start justify-between no-wrap q-pb-sm">
+          <div class="col q-pr-sm" style="min-width: 0">
+            <div class="font-serif text-h5 text-weight-bold text-primary">Estantes do Livro</div>
+            <div class="text-caption text-grey-7">
+              Escolha as estantes que devem conter
+              <strong>{{ selectedBook?.title }}</strong>
+            </div>
+          </div>
+          <q-btn flat round dense icon="close" color="grey-7" v-close-popup />
+        </q-card-section>
+
+        <q-card-section class="q-pt-xs">
+          <q-list
+            v-if="shelfStore.shelves.length > 0"
+            bordered
+            separator
+            class="rounded-borders bg-white"
+            style="max-height: 340px; overflow-y: auto; border-color: var(--cherry-border)"
+          >
+            <q-item
+              v-for="shelf in shelfStore.shelves"
+              :key="shelf.id"
+              tag="label"
+              clickable
+              v-ripple
+            >
+              <q-item-section side>
+                <q-checkbox
+                  :model-value="
+                    selectedBook ? shelfStore.isBookInShelf(shelf.id, selectedBook.id) : false
+                  "
+                  :disable="togglingShelfId !== null"
+                  color="primary"
+                  @update:model-value="handleToggleBookInShelf(shelf.id)"
+                />
+              </q-item-section>
+              <q-item-section>
+                <q-item-label class="text-weight-medium">{{ shelf.name }}</q-item-label>
+                <q-item-label v-if="shelf.description" caption>
+                  {{ shelf.description }}
+                </q-item-label>
+              </q-item-section>
+            </q-item>
+          </q-list>
+
+          <div v-else class="q-pa-md text-center text-body2 text-grey-7">
+            Você ainda não criou nenhuma estante.
+          </div>
+        </q-card-section>
+
+        <q-card-actions align="center" class="q-pt-sm">
+          <q-btn
+            unelevated
+            rounded
+            color="primary"
+            label="Concluir"
+            class="q-px-xl"
+            v-close-popup
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
     <!-- Modal de Confirmação de Exclusão -->
     <q-dialog v-model="isDeleteModalOpen">
       <q-card class="cherry-card q-pa-sm" style="min-width: 320px">
@@ -169,6 +235,9 @@ const bookToEdit = ref<Book | null>(null);
 
 const isDetailsModalOpen = ref(false);
 const selectedBook = ref<Book | null>(null);
+
+const isManageShelvesModalOpen = ref(false);
+const togglingShelfId = ref<string | null>(null);
 
 const isDeleteModalOpen = ref(false);
 const bookToDelete = ref<Book | null>(null);
@@ -278,6 +347,29 @@ async function executeDeleteBook() {
 }
 
 function handleManageShelves(book: Book) {
-  console.log('Gerenciar estantes do livro:', book.title);
+  selectedBook.value = book;
+  isDetailsModalOpen.value = false;
+  isManageShelvesModalOpen.value = true;
+}
+
+async function handleToggleBookInShelf(shelfId: string) {
+  if (!selectedBook.value || togglingShelfId.value) return;
+
+  const wasInShelf = shelfStore.isBookInShelf(shelfId, selectedBook.value.id);
+  togglingShelfId.value = shelfId;
+  try {
+    await shelfStore.toggleBookInShelf(shelfId, selectedBook.value.id);
+    $q.notify({
+      type: 'positive',
+      message: wasInShelf ? 'Livro removido da estante.' : 'Livro adicionado à estante.',
+    });
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: getErrorMessage(error, 'Não foi possível atualizar a estante.'),
+    });
+  } finally {
+    togglingShelfId.value = null;
+  }
 }
 </script>

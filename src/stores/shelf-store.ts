@@ -141,6 +141,7 @@ export const useShelfStore = defineStore('shelves', () => {
 
     const nextBookIds = [...shelf.bookIds, bookId];
     const { data: updated } = await api.patch<ApiShelf>(`/shelves/${shelfId}`, {
+      name: shelf.name,
       bookIds: nextBookIds,
     });
 
@@ -153,6 +154,7 @@ export const useShelfStore = defineStore('shelves', () => {
 
     const nextBookIds = shelf.bookIds.filter((id) => id !== bookId);
     const { data: updated } = await api.patch<ApiShelf>(`/shelves/${shelfId}`, {
+      name: shelf.name,
       bookIds: nextBookIds,
     });
 
