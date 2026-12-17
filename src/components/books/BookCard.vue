@@ -15,7 +15,7 @@
         <template #error>
           <div class="absolute-full flex flex-center bg-pink-1 text-primary column q-pa-sm text-center">
             <q-icon name="menu_book" size="32px" class="q-mb-xs" />
-            <span class="text-caption text-weight-medium book-title-wrap">{{ book.title }}</span>
+            <span class="text-caption text-weight-medium text-wrap">{{ book.title }}</span>
           </div>
         </template>
       </q-img>
@@ -25,7 +25,7 @@
         class="book-placeholder flex flex-center column q-pa-md text-center"
       >
         <q-icon name="auto_stories" size="36px" color="primary" class="q-mb-sm opacity-60" />
-        <div class="font-serif text-subtitle1 text-weight-bold text-dark full-width book-title-wrap">
+        <div class="font-serif text-subtitle1 text-weight-bold text-dark full-width text-wrap">
           {{ book.title }}
         </div>
         <div class="text-caption text-grey-7 q-mt-xs full-width ellipsis">
@@ -45,10 +45,10 @@
 
     <q-card-section class="q-pa-sm col column justify-between">
       <div>
-        <div class="text-subtitle2 text-weight-bold text-dark book-title-wrap">
+        <div class="text-subtitle2 text-weight-bold text-dark text-wrap">
           {{ book.title }}
         </div>
-        <div class="text-caption text-grey-7 ellipsis q-mt-xs">
+        <div class="text-caption text-grey-7 ellipsis q-mt-xs text-wrap">
           {{ book.author }}
         </div>
       </div>
@@ -104,11 +104,11 @@ const statusInfo = computed(() => READING_STATUS_MAP[props.book.status]);
   background: linear-gradient(145deg, #faeff1 0%, #f2dfe3 100%);
 }
 
-.book-title-wrap {
+.text-wrap {
   white-space: normal;
   overflow-wrap: break-word;
   word-break: break-word;
-  line-height: 1.3;
+  line-height: 1.2;
 }
 
 .status-badge {
