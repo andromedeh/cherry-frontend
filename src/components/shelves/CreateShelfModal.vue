@@ -112,8 +112,15 @@
       </q-card-section>
 
       <!-- Rodapé -->
-      <q-card-actions align="center" class="q-pt-sm" style="gap: 15px">
-        <q-btn flat rounded label="Cancelar" color="grey-7" v-close-popup />
+      <q-card-actions align="center" class="q-pt-sm" style="gap: 10px">
+        <q-btn
+          flat
+          rounded
+          label="Cancelar"
+          color="grey-7"
+          v-close-popup
+          style="min-width: 100px;"
+          />
         <q-btn
           unelevated
           rounded
@@ -122,6 +129,7 @@
           :loading="shelfStore.loading"
           :disable="!form.name.trim()"
           @click="handleCreateShelf"
+          style="min-width: 100px;"
         />
       </q-card-actions>
     </q-card>
