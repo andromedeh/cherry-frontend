@@ -84,7 +84,7 @@
       <div
         v-for="book in filteredBooks"
         :key="book.id"
-        class="col-6 col-sm-4 col-md-3 col-lg-2"
+        class="col-4 col-sm-4 col-md-3 col-lg-2"
       >
         <BookCard :book="book" @select="openDetailsModal" />
       </div>
