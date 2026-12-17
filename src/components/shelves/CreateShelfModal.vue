@@ -4,7 +4,6 @@
     @update:model-value="$emit('update:modelValue', $event)"
   >
     <q-card class="cherry-card q-pa-md" style="width: 100%; max-width: 520px">
-      <!-- Cabeçalho -->
       <q-card-section class="row items-center justify-between q-pb-sm">
         <div>
           <div class="font-serif text-h5 text-weight-bold text-primary">
@@ -39,7 +38,6 @@
           placeholder="Sobre o que é essa estante?"
         />
 
-        <!-- Seleção de Livros da Biblioteca -->
         <div>
           <div class="row items-center justify-between q-mb-xs">
             <span class="text-caption text-weight-medium text-grey-8">

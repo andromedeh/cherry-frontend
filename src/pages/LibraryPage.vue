@@ -195,15 +195,23 @@
 
     <!-- Modal de Confirmação de Exclusão -->
     <q-dialog v-model="isDeleteModalOpen">
-      <q-card class="cherry-card q-pa-sm" style="min-width: 320px">
+      <q-card class="cherry-card q-pa-sm" style="max-width: 450px">
         <q-card-section>
-          <div class="font-serif text-h6 text-weight-bold text-dark">Excluir livro?</div>
-          <div class="text-body2 text-grey-7 q-mt-xs">
+          <div class="font-serif text-h6 text-weight-bold text-dark text-center">Excluir livro?</div>
+          <div class="text-body2 text-grey-7 q-mt-xs text-center">
             Tem certeza que deseja remover <strong>{{ bookToDelete?.title }}</strong> da sua biblioteca?
           </div>
         </q-card-section>
-        <q-card-actions align="right">
-          <q-btn flat rounded label="Cancelar" color="grey-7" :disable="deleting" v-close-popup />
+        <q-card-actions align="center">
+          <q-btn
+            flat
+            rounded
+            label="Cancelar"
+            color="grey-7"
+            :disable="deleting"
+            v-close-popup
+            style="min-width: 100px;"
+          />
           <q-btn
             unelevated
             rounded
@@ -211,6 +219,7 @@
             color="negative"
             :loading="deleting"
             @click="executeDeleteBook"
+            style="min-width: 100px;"
           />
         </q-card-actions>
       </q-card>

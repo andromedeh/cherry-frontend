@@ -146,9 +146,8 @@
       <q-card-section>
         <div class="row items-center justify-center q-pt-md" style="border-top: 1px solid var(--cherry-border); gap: 20px">
           <q-btn
-            flat
+            outline
             rounded
-            dense
             icon="delete_outline"
             color="negative"
             label="Excluir"

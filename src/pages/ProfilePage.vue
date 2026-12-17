@@ -4,7 +4,6 @@
     :class="{ 'flex flex-center': !user }"
     style="max-width: 1280px; margin: 32px auto"
   >
-    <!-- Estado caso não haja usuário autenticado na authStore -->
     <div
       v-if="!user"
       class="cherry-card q-pa-xl flex flex-center column text-center"
@@ -27,9 +26,7 @@
       />
     </div>
 
-    <!-- Conteúdo do Perfil -->
     <template v-else>
-      <!-- Cabeçalho -->
       <div class="q-mb-lg">
         <div class="font-serif text-h4 text-weight-bold text-dark">
           Meus Dados
@@ -39,10 +36,8 @@
         </div>
       </div>
 
-      <!-- Card 1: Avatar e Dados Pessoais -->
       <q-card flat class="cherry-card q-pa-lg q-mb-lg">
         <q-form @submit.prevent="handleSaveProfile" class="column" style="gap: 24px">
-          <!-- Seção de Foto de Avatar -->
           <div class="row items-center q-col-gutter-lg">
             <div class="col-auto">
               <q-avatar size="92px" class="bg-secondary text-white shadow-1">
@@ -105,7 +100,6 @@
 
           <q-separator style="background: var(--cherry-border)" />
 
-          <!-- Inputs de Cadastro -->
           <div class="row q-col-gutter-md">
             <div class="col-12 col-sm-6">
               <q-input
@@ -126,6 +120,7 @@
                 v-model="form.email"
                 outlined
                 rounded
+                disable
                 type="email"
                 label="Email *"
                 :rules="[(val) => !!val?.trim() || 'O email é obrigatório']"
@@ -153,7 +148,6 @@
         </q-form>
       </q-card>
 
-      <!-- Card 2: Alterar Senha -->
       <q-card flat class="cherry-card q-pa-lg q-mb-lg">
         <div class="font-serif text-h5 text-weight-bold text-dark q-mb-xs">
           Segurança
@@ -238,7 +232,6 @@
         </q-form>
       </q-card>
 
-      <!-- Encerrar Sessão -->
       <div class="row justify-end">
         <q-btn
           flat
@@ -296,7 +289,7 @@ onMounted(async () => {
   try {
     await authStore.fetchProfile();
   } catch {
-    // Mantém os dados em cache caso haja falha temporária de rede
+    // mantém os dados em cache caso haja falha temporária de rede
   }
 });
 
