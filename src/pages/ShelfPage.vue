@@ -113,7 +113,7 @@
         v-model:search="filters.search"
         v-model:status="filters.status"
         v-model:genre="filters.genre"
-        v-model:min-rating="filters.minRating"
+        v-model:rating="filters.rating"
         :total-filtered="filteredShelfBooks.length"
         @clear="resetFilters"
       />
@@ -444,12 +444,12 @@ const filters = ref<{
   search: string;
   status: ReadingStatus | null;
   genre: string | null;
-  minRating: number;
+  rating: number;
 }>({
   search: '',
   status: null,
   genre: null,
-  minRating: 0,
+  rating: 0,
 });
 
 const filteredShelfBooks = computed(() => {
@@ -462,7 +462,7 @@ const filteredShelfBooks = computed(() => {
 
     const matchesStatus = !filters.value.status || book.status === filters.value.status;
     const matchesGenre = !filters.value.genre || book.genres.includes(filters.value.genre);
-    const matchesRating = (book.rating || 0) >= filters.value.minRating;
+    const matchesRating = filters.value.rating === 0 || book.rating === filters.value.rating;
 
     return matchesSearch && matchesStatus && matchesGenre && matchesRating;
   });
@@ -473,7 +473,7 @@ function resetFilters() {
     search: '',
     status: null,
     genre: null,
-    minRating: 0,
+    rating: 0,
   };
 }
 

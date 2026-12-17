@@ -30,7 +30,7 @@
       v-model:search="filters.search"
       v-model:status="filters.status"
       v-model:genre="filters.genre"
-      v-model:min-rating="filters.minRating"
+      v-model:rating="filters.rating"
       :total-filtered="filteredBooks.length"
       @clear="resetFilters"
     />

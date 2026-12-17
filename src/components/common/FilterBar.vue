@@ -48,11 +48,11 @@
         />
       </div>
 
-      <!-- Filtro por Nota Mínima -->
+      <!-- Filtro por Classificação -->
       <div class="col-12 col-sm-4 col-md-2">
         <q-select
-          :model-value="minRating"
-          @update:model-value="$emit('update:minRating', $event ?? 0)"
+          :model-value="rating"
+          @update:model-value="$emit('update:rating', Number($event ?? 0))"
           outlined
           dense
           rounded
@@ -95,7 +95,7 @@ const props = defineProps<{
   search: string;
   status: ReadingStatus | null;
   genre: string | null;
-  minRating: number;
+  rating: number;
   totalFiltered: number;
 }>();
 
@@ -103,7 +103,7 @@ defineEmits<{
   (e: 'update:search', value: string): void;
   (e: 'update:status', value: ReadingStatus | null): void;
   (e: 'update:genre', value: string | null): void;
-  (e: 'update:minRating', value: number): void;
+  (e: 'update:rating', value: number): void;
   (e: 'clear'): void;
 }>();
 
@@ -126,7 +126,7 @@ const hasActiveFilters = computed(() => {
     props.search.trim() !== '' ||
     props.status !== null ||
     props.genre !== null ||
-    props.minRating > 0
+    props.rating > 0
   );
 });
 </script>
