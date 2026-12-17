@@ -123,7 +123,7 @@
       <q-card class="cherry-card q-pa-md" style="width: 100%; max-width: 520px">
         <q-card-section class="row items-start justify-between no-wrap q-pb-sm">
           <div class="col q-pr-sm" style="min-width: 0">
-            <div class="font-serif text-h5 text-weight-bold text-primary">Estantes do Livro</div>
+            <div class="font-serif text-h5 text-weight-bold text-primary">Estantes do livro</div>
             <div class="text-caption text-grey-7">
               Escolha as estantes que devem conter
               <strong>{{ selectedBook?.title }}</strong>
@@ -171,7 +171,16 @@
           </div>
         </q-card-section>
 
-        <q-card-actions align="center" class="q-pt-sm">
+        <q-card-actions align="center" class="q-pt-sm" style="gap: 10px">
+          <q-btn
+            flat
+            rounded
+            dense
+            icon="arrow_back"
+            color="negative"
+            label="Voltar"
+            @click="handleBackToDetails"
+          />
           <q-btn
             unelevated
             rounded
@@ -350,6 +359,11 @@ function handleManageShelves(book: Book) {
   selectedBook.value = book;
   isDetailsModalOpen.value = false;
   isManageShelvesModalOpen.value = true;
+}
+
+function handleBackToDetails() {
+  isManageShelvesModalOpen.value = false;
+  isDetailsModalOpen.value = true;
 }
 
 async function handleToggleBookInShelf(shelfId: string) {

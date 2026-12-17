@@ -139,39 +139,38 @@
               </div>
             </div>
           </div>
-
-          <!-- Ações -->
-          <div class="row items-center justify-between q-pt-md" style="border-top: 1px solid var(--cherry-border)">
-            <q-btn
-              flat
-              rounded
-              dense
-              icon="delete_outline"
-              color="negative"
-              label="Excluir"
-              @click="$emit('delete', book)"
-            />
-
-            <div class="row q-gutter-sm">
-              <q-btn
-                outline
-                rounded
-                color="primary"
-                icon="bookmark_add"
-                label="Estantes"
-                @click="$emit('manage-shelves', book)"
-              />
-              <q-btn
-                unelevated
-                rounded
-                color="primary"
-                icon="edit"
-                label="Editar"
-                @click="$emit('edit', book)"
-              />
-            </div>
-          </div>
         </div>
+      </q-card-section>
+
+      <!-- Ações -->
+      <q-card-section>
+        <div class="row items-center justify-center q-pt-md" style="border-top: 1px solid var(--cherry-border); gap: 20px">
+          <q-btn
+            flat
+            rounded
+            dense
+            icon="delete_outline"
+            color="negative"
+            label="Excluir"
+            @click="$emit('delete', book)"
+          />
+          <q-btn
+            outline
+            rounded
+            color="primary"
+            icon="bookmark_add"
+            label="Estantes"
+            @click="$emit('manage-shelves', book)"
+          />
+          <q-btn
+            outline
+            rounded
+            color="primary"
+            icon="edit"
+            label="Editar"
+            @click="$emit('edit', book)"
+          />
+          </div>
       </q-card-section>
     </q-card>
   </q-dialog>
