@@ -103,7 +103,7 @@
             </q-btn>
           </div>
 
-          <q-list class="q-gutter-y-xs">
+          <q-list class="q-gutter-y-xs overflow-auto" style="max-height: 400px;">
             <q-item
               v-for="shelf in shelvesWithCount"
               :key="shelf.id"

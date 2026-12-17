@@ -47,6 +47,7 @@ Interface web minimalista  para gerenciamento de biblioteca pessoal, acompanhame
 
 ## ✨ Próximos Passos
 
-- [ ] Conectar serviços e stores ao backend (**NestJS + Prisma ORM + PostgreSQL**)
-- [ ] Ativar o *navigation guard* de autenticação nas rotas privadas
-- [ ] Implementar fluxo de recuperação de senha
+- [X] Conectar serviços e stores ao backend (**NestJS + Prisma ORM + PostgreSQL**)
+- [X] Ativar o *navigation guard* de autenticação nas rotas privadas
+- [X] Implementar fluxo de recuperação de senha
+- [ ] Implementar criação e exportação de templates de estantes para publicação em redes sociais

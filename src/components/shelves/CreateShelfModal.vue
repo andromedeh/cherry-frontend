@@ -4,7 +4,6 @@
     @update:model-value="$emit('update:modelValue', $event)"
   >
     <q-card class="cherry-card q-pa-md" style="width: 100%; max-width: 520px">
-      <!-- Cabeçalho -->
       <q-card-section class="row items-center justify-between q-pb-sm">
         <div>
           <div class="font-serif text-h5 text-weight-bold text-primary">
@@ -39,7 +38,6 @@
           placeholder="Sobre o que é essa estante?"
         />
 
-        <!-- Seleção de Livros da Biblioteca -->
         <div>
           <div class="row items-center justify-between q-mb-xs">
             <span class="text-caption text-weight-medium text-grey-8">
@@ -114,8 +112,15 @@
       </q-card-section>
 
       <!-- Rodapé -->
-      <q-card-actions align="center" class="q-pt-sm" style="gap: 15px">
-        <q-btn flat rounded label="Cancelar" color="grey-7" v-close-popup />
+      <q-card-actions align="center" class="q-pt-sm" style="gap: 10px">
+        <q-btn
+          flat
+          rounded
+          label="Cancelar"
+          color="grey-7"
+          v-close-popup
+          style="min-width: 100px;"
+          />
         <q-btn
           unelevated
           rounded
@@ -124,6 +129,7 @@
           :loading="shelfStore.loading"
           :disable="!form.name.trim()"
           @click="handleCreateShelf"
+          style="min-width: 100px;"
         />
       </q-card-actions>
     </q-card>

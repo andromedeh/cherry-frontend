@@ -94,7 +94,6 @@
                   </q-item-section>
                   <q-item-section>Editar estante</q-item-section>
                 </q-item>
-
                 <q-separator />
 
                 <q-item clickable class="text-negative" @click="isDeleteShelfModalOpen = true">
@@ -114,7 +113,7 @@
         v-model:search="filters.search"
         v-model:status="filters.status"
         v-model:genre="filters.genre"
-        v-model:min-rating="filters.minRating"
+        v-model:rating="filters.rating"
         :total-filtered="filteredShelfBooks.length"
         @clear="resetFilters"
       />
@@ -332,15 +331,15 @@
 
     <!-- Modal: Remover Livro da Estante -->
     <q-dialog v-model="isRemoveBookModalOpen">
-      <q-card class="cherry-card q-pa-sm" style="min-width: 320px">
+      <q-card class="cherry-card q-pa-sm" style="max-width: 450px">
         <q-card-section>
-          <div class="font-serif text-h6 text-weight-bold text-dark">Remover da estante?</div>
-          <div class="text-body2 text-grey-7 q-mt-xs">
+          <div class="font-serif text-h6 text-weight-bold text-dark text-center">Remover da estante?</div>
+          <div class="text-body2 text-grey-7 q-mt-xs text-center">
             Remover <strong>{{ bookToRemove?.title }}</strong> de <strong>{{ currentShelf?.name }}</strong>?
             O livro continuará salvo na sua biblioteca principal.
           </div>
         </q-card-section>
-        <q-card-actions align="right">
+        <q-card-actions align="center">
           <q-btn flat rounded label="Cancelar" color="grey-7" :disable="removingBook" v-close-popup />
           <q-btn
             unelevated
@@ -356,16 +355,24 @@
 
     <!-- Modal: Excluir Estante -->
     <q-dialog v-model="isDeleteShelfModalOpen">
-      <q-card class="cherry-card q-pa-sm" style="min-width: 320px">
-        <q-card-section>
-          <div class="font-serif text-h6 text-weight-bold text-dark">Excluir estante?</div>
+      <q-card class="cherry-card q-pa-sm" style="max-width: 450px;">
+        <q-card-section align="center">
+          <div class="font-serif text-h6 text-weight-bold text-dark text-center">Excluir estante?</div>
           <div class="text-body2 text-grey-7 q-mt-xs">
             Tem certeza que deseja excluir a estante <strong>{{ currentShelf?.name }}</strong>?
             Seus livros não serão apagados da biblioteca.
           </div>
         </q-card-section>
-        <q-card-actions align="right">
-          <q-btn flat rounded label="Cancelar" color="grey-7" :disable="deletingShelf" v-close-popup />
+        <q-card-actions align="center">
+          <q-btn
+            flat
+            rounded
+            label="Cancelar"
+            color="grey-7"
+            :disable="deletingShelf"
+            v-close-popup
+            style="min-width: 100px;"
+            />
           <q-btn
             unelevated
             rounded
@@ -373,12 +380,12 @@
             color="negative"
             :loading="deletingShelf"
             @click="executeDeleteShelf"
+            style="min-width: 100px;"
           />
         </q-card-actions>
       </q-card>
     </q-dialog>
 
-    <!-- Modais reutilizados do livro (Detalhes e Edição) -->
     <BookDetailsModal
       v-model="isDetailsModalOpen"
       :book="selectedBook"
@@ -437,12 +444,12 @@ const filters = ref<{
   search: string;
   status: ReadingStatus | null;
   genre: string | null;
-  minRating: number;
+  rating: number;
 }>({
   search: '',
   status: null,
   genre: null,
-  minRating: 0,
+  rating: 0,
 });
 
 const filteredShelfBooks = computed(() => {
@@ -455,7 +462,7 @@ const filteredShelfBooks = computed(() => {
 
     const matchesStatus = !filters.value.status || book.status === filters.value.status;
     const matchesGenre = !filters.value.genre || book.genres.includes(filters.value.genre);
-    const matchesRating = (book.rating || 0) >= filters.value.minRating;
+    const matchesRating = filters.value.rating === 0 || book.rating === filters.value.rating;
 
     return matchesSearch && matchesStatus && matchesGenre && matchesRating;
   });
@@ -466,7 +473,7 @@ function resetFilters() {
     search: '',
     status: null,
     genre: null,
-    minRating: 0,
+    rating: 0,
   };
 }
 

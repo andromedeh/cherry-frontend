@@ -30,7 +30,7 @@
       v-model:search="filters.search"
       v-model:status="filters.status"
       v-model:genre="filters.genre"
-      v-model:min-rating="filters.minRating"
+      v-model:rating="filters.rating"
       :total-filtered="filteredBooks.length"
       @clear="resetFilters"
     />
@@ -123,7 +123,7 @@
       <q-card class="cherry-card q-pa-md" style="width: 100%; max-width: 520px">
         <q-card-section class="row items-start justify-between no-wrap q-pb-sm">
           <div class="col q-pr-sm" style="min-width: 0">
-            <div class="font-serif text-h5 text-weight-bold text-primary">Estantes do Livro</div>
+            <div class="font-serif text-h5 text-weight-bold text-primary">Estantes do livro</div>
             <div class="text-caption text-grey-7">
               Escolha as estantes que devem conter
               <strong>{{ selectedBook?.title }}</strong>
@@ -171,7 +171,16 @@
           </div>
         </q-card-section>
 
-        <q-card-actions align="center" class="q-pt-sm">
+        <q-card-actions align="center" class="q-pt-sm" style="gap: 10px">
+          <q-btn
+            flat
+            rounded
+            dense
+            icon="arrow_back"
+            color="negative"
+            label="Voltar"
+            @click="handleBackToDetails"
+          />
           <q-btn
             unelevated
             rounded
@@ -186,15 +195,23 @@
 
     <!-- Modal de Confirmação de Exclusão -->
     <q-dialog v-model="isDeleteModalOpen">
-      <q-card class="cherry-card q-pa-sm" style="min-width: 320px">
+      <q-card class="cherry-card q-pa-sm" style="max-width: 450px">
         <q-card-section>
-          <div class="font-serif text-h6 text-weight-bold text-dark">Excluir livro?</div>
-          <div class="text-body2 text-grey-7 q-mt-xs">
+          <div class="font-serif text-h6 text-weight-bold text-dark text-center">Excluir livro?</div>
+          <div class="text-body2 text-grey-7 q-mt-xs text-center">
             Tem certeza que deseja remover <strong>{{ bookToDelete?.title }}</strong> da sua biblioteca?
           </div>
         </q-card-section>
-        <q-card-actions align="right">
-          <q-btn flat rounded label="Cancelar" color="grey-7" :disable="deleting" v-close-popup />
+        <q-card-actions align="center">
+          <q-btn
+            flat
+            rounded
+            label="Cancelar"
+            color="grey-7"
+            :disable="deleting"
+            v-close-popup
+            style="min-width: 100px;"
+          />
           <q-btn
             unelevated
             rounded
@@ -202,6 +219,7 @@
             color="negative"
             :loading="deleting"
             @click="executeDeleteBook"
+            style="min-width: 100px;"
           />
         </q-card-actions>
       </q-card>
@@ -350,6 +368,11 @@ function handleManageShelves(book: Book) {
   selectedBook.value = book;
   isDetailsModalOpen.value = false;
   isManageShelvesModalOpen.value = true;
+}
+
+function handleBackToDetails() {
+  isManageShelvesModalOpen.value = false;
+  isDetailsModalOpen.value = true;
 }
 
 async function handleToggleBookInShelf(shelfId: string) {

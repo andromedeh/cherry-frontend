@@ -39,7 +39,7 @@ function mapApiBookToFrontend(apiBook: ApiBook): Book {
     id: apiBook.id,
     title: apiBook.title,
     author: apiBook.author,
-    rating: apiBook.rating ?? 0,
+    rating: Number(apiBook.rating ?? 0),
     status: apiBook.status,
     genres: apiBook.genres ?? [],
     ...(apiBook.coverUrl ? { coverUrl: apiBook.coverUrl } : {}),
@@ -103,12 +103,12 @@ export const useBookStore = defineStore('books', () => {
     search: string;
     status: ReadingStatus | null;
     genre: string | null;
-    minRating: number;
+    rating: number;
   }>({
     search: '',
     status: null,
     genre: null,
-    minRating: 0,
+    rating: 0,
   });
 
   const books = ref<Book[]>([]);
@@ -127,7 +127,7 @@ export const useBookStore = defineStore('books', () => {
       const matchesGenre =
         !filters.value.genre || book.genres.includes(filters.value.genre);
 
-      const matchesRating = (book.rating || 0) >= filters.value.minRating;
+      const matchesRating = filters.value.rating === 0 || book.rating === filters.value.rating;
 
       return matchesSearch && matchesStatus && matchesGenre && matchesRating;
     });
@@ -190,7 +190,7 @@ export const useBookStore = defineStore('books', () => {
       search: '',
       status: null,
       genre: null,
-      minRating: 0,
+      rating: 0,
     };
   }
 
